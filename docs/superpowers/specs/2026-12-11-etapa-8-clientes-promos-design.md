@@ -132,16 +132,26 @@ El dueño dijo "empieza" tras la recomendación del enfoque 1; queda como decisi
 - Configuración → **Promociones** (solo admin): lista con interruptor, fechas, alcance; crear/editar en diálogo; estado "Activa hoy", "Programada", "Terminó".
 - Reportes: tabla "Promociones" del periodo: piezas, ventas netas y descuento total por promoción.
 - Tienda en línea: el precio con promoción vigente se muestra tachado con el nuevo precio y la etiqueta de la promoción. El pedido en línea **congela la promoción al recibirse** (`intake` guarda `promotion_id` y descuento por renglón con la hora del pedido); al cobrarlo días después se respeta ese precio aunque la promoción haya terminado o cambiado (es lo que el cliente vio). (Decisión del diseñador.)
+- **Devoluciones de piezas en promoción** (decisión del dueño): hoy solo el administrador registra devoluciones. Cada promoción tiene la casilla **"No se aceptan devoluciones"** (por defecto marcada en 2x1, desmarcada en porcentaje). Si una pieza vendida con esa promoción se intenta devolver, el sistema muestra "Esta pieza se vendió en 2x1 y no tiene devolución"; el administrador puede **autorizarla de todos modos** marcando "Autorizo la devolución" (queda en la bitácora). Si se devuelve, se regresa **la parte proporcional de lo pagado** (en 2x1 de 2 piezas a $389 = $389 pagados, al devolver 1 se regresan $194.50), con la lógica actual que reparte los descuentos por pieza. La parte pagada con puntos se regresa como puntos.
 - Apartados: **no** aplican promociones en esta etapa (se cobra precio de lista), para no cambiar el total de un apartado ya acordado. (Decisión del diseñador.)
 
 ### 4. Meta del día (anillos)
 
-- Ajustes: `goal_sales_cents` (sugerido $6,000), `goal_pieces` (25), `goal_clients` (12 tickets). Opcional: meta distinta por día de la semana — **fuera de alcance**; una sola meta.
+- **Una sola meta para toda la tienda** (decisión del dueño): lo que vende cada vendedor, más los pedidos en línea cobrados y las liquidaciones de apartados, suma a la misma meta. Ventas netas = ventas pagadas del día − devoluciones del día.
+- Ajustes: `goal_sales_cents` (sugerido $6,000), `goal_pieces` (25), `goal_clients` (12 tickets). Meta distinta por día de la semana — **fuera de alcance**.
 - Endpoint `GET /api/dashboard/goal` (cualquier usuario): ventas netas de hoy, piezas netas, tickets de hoy y las metas. **Sin costos ni utilidades.**
+- En Vender, al tocar los anillos, cada vendedor ve además **"Tu aporte hoy: $X en N ventas"** (solo lo suyo).
 - Componente `GoalRings` (SVG, tres anillos concéntricos con el acento, acento 2 y verde): en el Panel (grande, junto a los indicadores) y en Vender (mini, en la cabecera del carrito, tocable para ver detalle).
 - Al cruzar el 100% de la venta por primera vez en el día en ese dispositivo: confeti breve (≤1.8 s, desactivado con reduce-motion) y aviso "¡Meta del día cumplida!". Se recuerda en `localStorage` por fecha para no repetir.
 - Sin señal: suma las ventas locales pendientes del día al último dato del servidor.
 - Si las tres metas son 0, no se muestran los anillos.
+
+### 4b. Ventas y devoluciones por vendedor (pedido del dueño)
+
+- Reportes (solo administrador, que es quien tiene acceso a esa parte) → sección **"Por vendedor"** ampliada para el periodo elegido: por cada vendedor, ventas (número y monto), devoluciones de sus ventas (número y monto), ventas netas, piezas y ticket promedio. Las ventas en línea aparecen como "Tienda en línea".
+- Al tocar un vendedor se abre su detalle: lista de sus ventas (folio, hora, total, promociones, puntos) y de las devoluciones de sus ventas (folio, motivo, quién la autorizó, monto), con enlace a cada venta.
+- Sin costos ni utilidades en el detalle por vendedor (el administrador ya las ve en los indicadores generales).
+- El vendedor no ve el reporte de otros; solo su aporte del día en los anillos.
 
 ### 5. Temas de temporada
 
@@ -167,7 +177,9 @@ Una migración Alembic nueva: columnas en `clients` (`birth_month`, `birth_day`,
 - Límite del vendedor no cuenta promociones ni puntos.
 - Alta con foto: sugerencia local de departamento/precio con índice simulado; botón IA oculto sin clave; respuesta IA validada (categoría inexistente → null, textos recortados); cuenta en el límite mensual.
 - Cumpleaños de hoy: incluye 29 de febrero en años no bisiestos → se felicita el 28; excluye `marketing_ok = false`; enlace wa.me con texto codificado.
-- Anillos: endpoint sin costos para vendedor; celebración solo una vez por día.
+- Anillos: endpoint sin costos para vendedor; suma de todos los vendedores y la tienda en línea menos devoluciones; "tu aporte" solo del usuario; celebración solo una vez por día.
+- Por vendedor: ventas y devoluciones atribuidas al vendedor de la venta original; el vendedor recibe 403 en el reporte.
+- Devolución de pieza con "No se aceptan devoluciones": rechazada sin autorización; aceptada con autorización y registrada en bitácora; reembolso proporcional (2x1 de 2 → mitad).
 - Temporadas: selección por fecha en los bordes (31 jul/1 ago, 2/3 nov); axe AA en claro y oscuro con temporada activa.
 - e2e: alta con foto (manual con sugerencia local), venta con promoción y canje de puntos, felicitar desde el Panel, anillos que suben tras una venta.
 
