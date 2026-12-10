@@ -2,7 +2,7 @@
 
 Sistema de ventas para la tienda: catálogo con variantes y fotos, inventario con bitácora y punto de venta con carrito y pagos mixtos. La PC del negocio funciona como servidor y los demás dispositivos se conectan a ella.
 
-> **Versión 1.0 · sistema completo.** Punto de venta para PC, tablet y celular; operación diaria (clientes, apartados, devoluciones, gastos, caja, reportes y panel); conexión (stock en vivo, ventas sin señal, app instalable, acceso por internet con QR, alertas y bitácora); cámara y etiquetas (lector de códigos, reconocimiento por foto con botón opcional de IA, etiquetas y tickets); y **tienda en línea** con pedidos por WhatsApp. Solo falta, por decisión del dueño, comprar el dominio fijo. El manual completo está en `Manual_Modas_Andrea.pdf`.
+> **Versión 1.1 · sistema completo con diseño *liquid glass* azul (Perla azul de día, Noche azul en modo oscuro).** Punto de venta para PC, tablet y celular; operación diaria (clientes, apartados, devoluciones, gastos, caja, reportes y panel); conexión (stock en vivo, ventas sin señal, app instalable, acceso por internet con QR, alertas y bitácora); cámara y etiquetas (lector de códigos, reconocimiento por foto con botón opcional de IA, etiquetas y tickets); y **tienda en línea** con pedidos por WhatsApp. Solo falta, por decisión del dueño, comprar el dominio fijo. El manual completo está en `Manual_Modas_Andrea.pdf`.
 
 ## 1. Instalación (Windows)
 
@@ -120,7 +120,7 @@ Al empezar el turno, **Abrir caja** con el fondo inicial. La pantalla muestra en
 
 - **Gastos:** renta, luz, sueldos… Marca *Se pagó con dinero de la caja* cuando sale del cajón.
 - **Reportes:** hoy, semana, mes o rango. Ventas netas, utilidad (con el costo de cada pieza al venderla), gastos, gráficas por día, categoría, forma de pago y vendedor, lo más vendido y **Descargar Excel (CSV)**.
-- **Panel:** ventas de hoy y del mes, apartados por vencer, stock bajo y **Se agota pronto** (días que quedan al ritmo de venta de los últimos 30 días).
+- **Panel:** ventas de hoy y del mes con mini gráficas y cambio contra el periodo anterior, utilidad, ventas por día (30 días), por departamento, lo más vendido con foto, **Se agota pronto**, stock bajo y apartados por vencer.
 
 ![Reportes](docs/img/10-reportes.webp)
 ![Panel](docs/img/11-panel.webp)
@@ -142,7 +142,7 @@ Cada 3 segundos la app revisa si otro dispositivo vendió o apartó algo y actua
 
 La app sigue funcionando con la copia del catálogo guardada en el dispositivo:
 
-1. Arriba aparece **Sin señal** en color vino.
+1. Arriba aparece **Sin señal** en azul.
 2. Las **ventas, apartados, abonos y clientes nuevos** se guardan en el dispositivo con un folio provisional (`P-1234`) y la nube muestra cuántos hay **pendientes**.
 3. Si quedan 2 piezas o menos, la app pide confirmar porque no puede revisar si otro dispositivo ya las vendió.
 4. Al volver la señal todo se envía solo y en orden, con la hora real en que se hizo. Aparece **Todo enviado.**
@@ -249,5 +249,15 @@ npm test           # pruebas de lógica (Vitest)
 npm run e2e        # compila y prueba en navegador real (Playwright) contra un servidor temporal
 npm run build      # vuelve a generar server/web_dist
 ```
+
+Imágenes del manual (`docs/img/`), tomadas del sistema real con el diseño actual:
+
+```bash
+cd web && npm run capturas && cd ..
+.venv/bin/python -m scripts.capturas_webp   # PNG → WebP
+NODE_PATH=$(npm root -g) node scripts/generar_manual.cjs   # vuelve a generar el PDF
+```
+
+Diseño: los colores viven como variables en `web/src/styles.css` (`:root` = Perla azul, modo oscuro = Noche azul) y las superficies de vidrio son las clases `.glass`, `.glass-light` (pantalla Vender), `.glass-flat` (tarjetas repetidas), `.halo` y `.btn-glow`. El carrusel de fotos Pila 3D es `web/src/ui/Carousel3D.tsx` (sus cálculos en `carousel3d.ts`) y su versión sin dependencias está en `server/store/static/tienda.js`.
 
 Estructura: `server/` (app Flask: `config`, `db`, `models`, `security`, `photos`, `codes`, `services/`, `blueprints/`, `migrations/`), `scripts/` (importadores y utilidades), `tests/`, `datos_prueba/` y `docs/`.
