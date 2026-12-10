@@ -17,6 +17,8 @@ export function Carousel3D({ photos, index, onIndexChange, thumbs = true, label 
   const [entering, setEntering] = useState(!reduce);
   const anim = useRef(0);
   const many = photos.length > 1;
+  // la entrada se repite solo si cambian las fotos, no si el padre vuelve a crear el arreglo
+  const sig = photos.map((p) => p.url).join("|");
 
   const place = useCallback(() => {
     const el = track.current;
@@ -77,7 +79,7 @@ export function Carousel3D({ photos, index, onIndexChange, thumbs = true, label 
     const r = requestAnimationFrame(() => requestAnimationFrame(place));
     const t = setTimeout(() => setEntering(false), PILA.enterMs + 50);
     return () => { cancelAnimationFrame(r); clearTimeout(t); };
-  }, [photos, place, reduce]);
+  }, [sig, place, reduce]);
 
   useEffect(() => {
     const el = track.current;
@@ -85,9 +87,13 @@ export function Carousel3D({ photos, index, onIndexChange, thumbs = true, label 
     let raf = 0;
     const onScroll = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
     el.addEventListener("scroll", onScroll, { passive: true });
+    // si la persona toca o gira la rueda, manda ella: se detiene la animación de las flechas
+    const takeOver = () => { cancelAnimationFrame(anim.current); el.style.scrollSnapType = ""; };
+    el.addEventListener("pointerdown", takeOver);
+    el.addEventListener("wheel", takeOver, { passive: true });
     const ro = new ResizeObserver(onScroll);
     ro.observe(el);
-    return () => { el.removeEventListener("scroll", onScroll); ro.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(anim.current); };
+    return () => { el.removeEventListener("scroll", onScroll); el.removeEventListener("pointerdown", takeOver); el.removeEventListener("wheel", takeOver); ro.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(anim.current); };
   }, [place]);
 
   function onKey(e: KeyboardEvent) {

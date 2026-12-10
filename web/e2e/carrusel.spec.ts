@@ -21,4 +21,12 @@ test("la ficha de producto muestra las fotos en el carrusel Pila 3D", async ({ p
   // teclado
   await car.getByLabel("Desliza o usa las flechas para ver más fotos").press("ArrowLeft");
   await expect(car.getByText("1 / 2")).toBeVisible();
+  await page.waitForTimeout(1000); // termina la animación de la flecha
+  // deslizar con el dedo: la foto se queda donde la deja la persona
+  const track = car.getByLabel("Desliza o usa las flechas para ver más fotos");
+  await track.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+  await expect(car.getByText("2 / 2")).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(car.getByText("2 / 2")).toBeVisible();
+  expect(await track.evaluate((el) => el.scrollLeft)).toBeGreaterThan(50);
 });

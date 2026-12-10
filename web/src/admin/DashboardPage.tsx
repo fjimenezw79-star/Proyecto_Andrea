@@ -109,7 +109,7 @@ export function DashboardPage() {
               {d.top.length === 0 ? <p className="text-muted">Todavía no hay ventas en los últimos 30 días.</p> : (
                 <ul className="grid gap-2">
                   {d.top.map((t) => (
-                    <li key={t.name}>
+                    <li key={t.product_id ?? t.name}>
                       <Link to={t.product_id ? `/inventario/${t.product_id}` : "/inventario"} className="flex items-center gap-3 rounded-2xl p-1.5 hover:bg-surface/60">
                         {t.thumb_url ? <img src={t.thumb_url} alt="" className="size-11 shrink-0 rounded-xl object-cover" /> : <span className="size-11 shrink-0 rounded-xl bg-surface" />}
                         <span className="min-w-0 flex-1 truncate font-semibold">{t.name}</span>

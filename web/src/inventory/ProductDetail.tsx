@@ -6,7 +6,7 @@ import { ScanSheet } from "../scan/ScanSheet";
 import { prepareInBackground } from "../vision/prepare";
 import { useStoreStatus } from "../lib/settings";
 import { Share2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { api, ApiError } from "../lib/api";
@@ -62,6 +62,10 @@ export function ProductDetail() {
   const moves = useQueries({
     queries: (p?.variants ?? []).map((v) => ({ queryKey: ["movements", v.id], queryFn: () => api<{ movements: Movement[] }>(`/api/inventory/movements?variant_id=${v.id}`) })),
   });
+  const carPhotos = useMemo(
+    () => (p?.photos ?? []).map((ph, i) => ({ url: ph.url, alt: `${p?.name}, foto ${i + 1}` })),
+    [p?.photos, p?.name],
+  );
   const log = moves.flatMap((m) => m.data?.movements ?? []).sort((a, b) => b.id - a.id).slice(0, 40);
 
   const refresh = () => {
@@ -93,7 +97,7 @@ export function ProductDetail() {
         <div>
           <Carousel3D
             label={`Fotos de ${p.name}`}
-            photos={p.photos.map((ph, i) => ({ url: ph.url, alt: `${p.name}, foto ${i + 1}` }))}
+            photos={carPhotos}
             index={photoIdx}
             onIndexChange={setPhotoIdx}
             thumbs={false}
