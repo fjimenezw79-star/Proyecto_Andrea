@@ -110,7 +110,8 @@ def sales_csv(start: date, end: date) -> str:
 def dashboard(is_admin: bool, low_stock_threshold: int) -> dict:
     today = date.today()
     t = summary(today, today)["summary"]
-    m = summary(today.replace(day=1), today)["summary"]
+    month = summary(today.replace(day=1), today)
+    m = month["summary"]
     due = (session.query(Layaway).filter(Layaway.status == "pending", Layaway.deadline <= today + timedelta(days=7))
            .order_by(Layaway.deadline).limit(20).all())
     since = datetime.now() - timedelta(days=30)
@@ -139,6 +140,22 @@ def dashboard(is_admin: bool, low_stock_threshold: int) -> dict:
         "low_stock": [{"variant_id": v.id, "product_id": v.product_id, "sku": v.sku, "name": v.product.name, "stock": v.stock} for v in low],
         "depletion": sorted(depletion, key=lambda x: x["days_left"]),
     }
+    # Tendencias para el panel: 30 días, comparaciones, departamentos y lo más vendido (con foto).
+    last30 = summary(today - timedelta(days=29), today)
+    week_ago = today - timedelta(days=7)
+    prev_month_end = today.replace(day=1) - timedelta(days=1)
+    prev_month_day = prev_month_end.replace(day=min(today.day, prev_month_end.day))
+    out["daily"] = last30["daily"]
+    out["today_prev_cents"] = summary(week_ago, week_ago)["summary"]["net_cents"]
+    out["month_prev_cents"] = summary(prev_month_end.replace(day=1), prev_month_day)["summary"]["net_cents"]
+    out["by_category"] = month["by_category"]
+    top = []
+    for t in last30["top_products"][:5]:
+        v = session.get(Variant, t["variant_id"])
+        photo = v.product.photos[0] if v and v.product.photos else None
+        top.append({"product_id": v.product_id if v else None, "name": t["name"], "qty": t["qty"],
+                    "thumb_url": f"/uploads/{photo.thumb_filename}" if photo else None})
+    out["top"] = top
     if is_admin:
         out["month_profit_cents"] = m["gross_profit_cents"]
         out["month_net_profit_cents"] = m["net_profit_cents"]
