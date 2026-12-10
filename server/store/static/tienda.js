@@ -90,11 +90,84 @@
 
   // ---------- hoja de producto ----------
   function overlay(on) { $("#scrim").classList.toggle("on", on); }
+  // ---------- carrusel Pila 3D (misma matemática que web/src/ui/carousel3d.ts) ----------
+  const PILA = { depth: 260, rotate: 10, dx: 44, dy: 22, levels: 3, fade: 0.18, navMs: 700, enterMs: 1100 };
+  function stack(d, step) {
+    const zIndex = 100 - Math.round(Math.min(Math.abs(d), 9) * 10);
+    if (d >= 0) {
+      const k = Math.min(d, PILA.levels);
+      return { t: "translate3d(" + (-d * step + k * PILA.dx).toFixed(1) + "px," + (-k * PILA.dy).toFixed(1) + "px," + (-k * PILA.depth).toFixed(1) + "px) rotateY(" + (-k * PILA.rotate).toFixed(1) + "deg)", o: Math.max(0, 1 - k * PILA.fade), zIndex };
+    }
+    const e = Math.max(d, -1.5);
+    return { t: "translate3d(" + (e * 50).toFixed(1) + "px,0px," + (e * 160).toFixed(1) + "px) rotateY(" + (e * 38).toFixed(1) + "deg)", o: Math.max(0, 1 + d * 0.9), zIndex };
+  }
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  let carAnim = 0;
+  function carPlace() {
+    const c = $("#sh-car"), sl = [...c.children];
+    if (!sl.length) return;
+    const step = sl[0].offsetWidth + 14, mid = c.scrollLeft + c.clientWidth / 2;
+    let best = 0, bd = Infinity;
+    sl.forEach((s, i) => {
+      const d = (s.offsetLeft + s.offsetWidth / 2 - mid) / step;
+      if (Math.abs(d) < bd) { bd = Math.abs(d); best = i; }
+      if (reduce) return;
+      const st = stack(d, step);
+      s.style.transform = st.t; s.style.opacity = st.o; s.style.zIndex = st.zIndex;
+    });
+    setPhoto(best);
+  }
+  function carGo(i) {
+    const c = $("#sh-car"), sl = c.children;
+    if (!sl.length) return;
+    i = Math.max(0, Math.min(sl.length - 1, i));
+    const to = sl[i].offsetLeft + sl[i].offsetWidth / 2 - c.clientWidth / 2;
+    cancelAnimationFrame(carAnim);
+    if (reduce) { c.scrollLeft = to; return; }
+    const from = c.scrollLeft, t0 = performance.now();
+    c.style.scrollSnapType = "none"; // el imán del scroll cortaría la animación suave
+    const tick = (now) => {
+      const t = Math.min(1, (now - t0) / PILA.navMs);
+      c.scrollLeft = from + (to - from) * ease(t);
+      if (t < 1) carAnim = requestAnimationFrame(tick); else c.style.scrollSnapType = "";
+    };
+    carAnim = requestAnimationFrame(tick);
+  }
   function setPhoto(i) {
     photo = i;
-    $("#sh-gal").innerHTML = img(cur, i);
+    const n = cur ? cur.imgs.length : 0;
+    $("#sh-ctr").textContent = n > 1 ? i + 1 + " / " + n : "";
+    $("#sh-dots").querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === i));
     $("#sh-thumbs").querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-current", String(k === i)));
+    $("#sh-car").querySelectorAll(".slide").forEach((s, k) => s.setAttribute("aria-hidden", String(k !== i)));
+    $("#sh-prev").disabled = i <= 0;
+    $("#sh-next").disabled = i >= n - 1;
   }
+  function carBuild() {
+    const c = $("#sh-car"), n = cur.imgs.length;
+    c.classList.toggle("one", n <= 1);
+    c.innerHTML = cur.imgs.map((u, i) => '<div class="slide">' + img(cur, i) + "</div>").join("");
+    $("#sh-bar").hidden = n <= 1;
+    $("#sh-dots").innerHTML = cur.imgs.map(() => "<i></i>").join("");
+    $("#sh-thumbs").innerHTML = n > 1 ? cur.imgs.map((u, i) => '<button type="button" aria-label="Ver foto ' + (i + 1) + '"><img alt="" src="' + esc(u) + '"></button>').join("") : "";
+    $("#sh-thumbs").querySelectorAll("button").forEach((b, i) => (b.onclick = () => carGo(i)));
+    c.scrollLeft = 0;
+    setPhoto(0);
+    if (reduce) return;
+    // entrada: las fotos llegan desde el fondo
+    [...c.children].forEach((s, i) => { s.style.transform = "translate3d(0,40px,-" + (900 + i * 180) + "px) rotateX(22deg)"; s.style.opacity = 0; });
+    c.classList.add("enter");
+    requestAnimationFrame(() => requestAnimationFrame(carPlace));
+    setTimeout(() => c.classList.remove("enter"), PILA.enterMs + 50);
+  }
+  let carRaf = 0;
+  $("#sh-car").addEventListener("scroll", () => { cancelAnimationFrame(carRaf); carRaf = requestAnimationFrame(carPlace); }, { passive: true });
+  $("#sh-car").addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") { e.preventDefault(); carGo(photo + 1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); carGo(photo - 1); }
+  });
+  $("#sh-prev").onclick = () => carGo(photo - 1);
+  $("#sh-next").onclick = () => carGo(photo + 1);
   function setVariant(v) {
     curV = v;
     qty = 1;
@@ -112,9 +185,7 @@
     $("#sh-cat").textContent = cur.dept + (cur.cat !== cur.dept ? " · " + cur.cat : "");
     $("#sh-name").textContent = cur.name;
     $("#sh-desc").textContent = cur.desc || "";
-    $("#sh-thumbs").innerHTML = cur.imgs.length > 1 ? cur.imgs.map((u, i) => '<button aria-label="Foto ' + (i + 1) + '"><img alt="" src="' + esc(u) + '"></button>').join("") : "";
-    $("#sh-thumbs").querySelectorAll("button").forEach((b, i) => (b.onclick = () => setPhoto(i)));
-    setPhoto(0);
+    carBuild();
     const vs = cur.variants;
     $("#sh-vars").innerHTML = vs.length > 1 ? vs.map((v) => '<button class="var" data-v="' + v.id + '"' + (v.stock <= 0 ? " disabled" : "") + ">" + esc(v.label) + "</button>").join("") : "";
     $("#sh-vars").querySelectorAll("button").forEach((b) => (b.onclick = () => setVariant(vById.get(+b.dataset.v).v)));

@@ -1,4 +1,5 @@
 import { expect, test, type Browser } from "@playwright/test";
+import path from "node:path";
 import { login } from "./helpers";
 
 /** Un cliente cualquiera: sin sesión en el sistema. */
@@ -110,4 +111,33 @@ test("los productos que no están en la tienda no se ven", async ({ page, browse
   await expect(shop.getByText("No encontramos “Termos infantiles”")).toBeVisible();
   await ctx.close();
   await page.getByRole("switch").click();
+});
+
+test("la ficha de la tienda muestra las fotos en el carrusel Pila 3D", async ({ page, browser }) => {
+  // el administrador agrega una segunda foto a un producto
+  await login(page);
+  await page.goto("/inventario");
+  await page.getByRole("link", { name: /Regla de 30 cm/ }).first().click();
+  await page.locator('input[type="file"]').first().setInputFiles(path.join(import.meta.dirname, "fixtures", "termo.jpg"));
+  await expect(page.getByText("Foto agregada.")).toBeVisible();
+
+  const { ctx, page: shop } = await visitor(browser);
+  await shop.goto("/tienda/");
+  await shop.getByLabel("Buscar en el catálogo").fill("regla de 30");
+  await shop.getByRole("button", { name: /^Regla de 30 cm/ }).click();
+  const sheet = shop.getByRole("dialog", { name: "Detalle del producto" });
+  const car = sheet.getByRole("group", { name: "Fotos del producto" });
+  await expect(car.getByText("1 / 2")).toBeVisible();
+  await car.getByRole("button", { name: "Foto siguiente" }).click();
+  await expect(car.getByText("2 / 2")).toBeVisible();
+  await expect(car.getByRole("button", { name: "Foto siguiente" })).toBeDisabled();
+  await car.getByRole("button", { name: "Ver foto 1" }).click();
+  await expect(car.getByText("1 / 2")).toBeVisible();
+
+  // un producto con una sola foto no muestra controles
+  await sheet.getByRole("button", { name: "Cerrar" }).click();
+  await shop.getByLabel("Buscar en el catálogo").fill("crayones");
+  await shop.getByRole("button", { name: /^Crayones/ }).click();
+  await expect(sheet.getByRole("button", { name: "Foto siguiente" })).toHaveCount(0);
+  await ctx.close();
 });

@@ -77,7 +77,11 @@
 <aside class="sheet" id="sheet" aria-hidden="true" aria-label="Detalle del producto" role="dialog">
   <div class="grab"></div>
   <div class="body">
-    <div><div class="gallery" id="sh-gal"></div><div class="thumbs" id="sh-thumbs"></div></div>
+    <div role="group" aria-roledescription="carrusel" aria-label="Fotos del producto">
+      <div class="car" id="sh-car" tabindex="0" aria-label="Desliza o usa las flechas para ver más fotos"></div>
+      <div class="carbar" id="sh-bar"><span class="dots" id="sh-dots" aria-hidden="true"></span><output id="sh-ctr" aria-live="polite"></output><span class="arr"><button id="sh-prev" type="button" aria-label="Foto anterior">‹</button><button id="sh-next" type="button" aria-label="Foto siguiente">›</button></span></div>
+      <div class="thumbs" id="sh-thumbs"></div>
+    </div>
     <div>
       <span class="cat" id="sh-cat"></span>
       <h3 id="sh-name"></h3>
