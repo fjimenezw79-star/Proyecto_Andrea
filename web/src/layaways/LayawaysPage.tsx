@@ -38,7 +38,7 @@ export function LayawaysPage() {
             const pct = l.total_cents ? Math.round((l.paid_cents / l.total_cents) * 100) : 0;
             return (
               <motion.li key={l.id} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.03 }}>
-                <Link to={`/apartados/${l.id}`} className="grid gap-3 rounded-3xl border border-line p-5 hover:bg-surface">
+                <Link to={`/apartados/${l.id}`} className="grid gap-3 rounded-3xl glass-flat p-5 hover:bg-surface">
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="font-serif text-3xl">#{l.folio}</span>
                     <span className={`rounded-full px-3 py-1 text-sm font-semibold ${l.overdue ? "bg-wine text-wine-ink" : "bg-surface"}`}>

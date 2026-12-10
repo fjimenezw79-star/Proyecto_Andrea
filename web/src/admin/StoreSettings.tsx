@@ -43,7 +43,7 @@ export function StoreSettings({ form, set, errors }: Props) {
 
   return (
     <div className="grid gap-4">
-      <div className="grid gap-3 rounded-3xl bg-surface p-5">
+      <div className="grid gap-3 rounded-3xl glass p-5">
         <p className="text-sm text-muted">Dirección de la tienda</p>
         <p className="break-all font-serif text-2xl leading-tight" data-testid="store-url">{url || "…"}</p>
         <div className="flex flex-wrap gap-2">

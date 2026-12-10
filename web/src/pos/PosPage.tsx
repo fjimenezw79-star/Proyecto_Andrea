@@ -237,11 +237,11 @@ export function PosPage() {
         )}
       </section>
 
-      <aside className="sticky top-0 hidden h-dvh border-l border-line bg-paper lg:block">{panel}</aside>
+      <aside className="glass-light sticky top-3 m-3 ml-0 hidden h-[calc(100dvh-24px)] rounded-[28px] lg:block">{panel}</aside>
 
       {/* Celular y tablet: resumen fijo y hoja con el carrito */}
       <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+76px)] z-30 md:bottom-4 lg:hidden">
-        <button onClick={() => setMobileCart(true)} className="flex w-full items-center justify-between rounded-full bg-ink px-5 py-3.5 text-paper shadow-xl">
+        <button onClick={() => setMobileCart(true)} className="btn-glow flex w-full items-center justify-between rounded-full bg-wine px-5 py-3.5 text-wine-ink">
           <span className="flex items-center gap-2 font-semibold">
             <ShoppingBag className="size-5" aria-hidden /> Ver carrito · {t.pieces} {t.pieces === 1 ? "pieza" : "piezas"}
           </span>

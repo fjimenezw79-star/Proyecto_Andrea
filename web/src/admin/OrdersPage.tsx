@@ -64,7 +64,7 @@ export function OrdersPage() {
           <AnimatePresence initial={false}>
             {list.map((o, i) => (
               <motion.li key={o.id} layout={!reduce} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : Math.min(i, 8) * 0.03 }}>
-                <button onClick={() => setOpenId(o.id)} className="grid w-full gap-2 rounded-3xl border border-line p-5 text-left hover:bg-surface" aria-label={`Pedido ${o.folio} de ${o.customer_name}`}>
+                <button onClick={() => setOpenId(o.id)} className="grid w-full gap-2 rounded-3xl glass-flat p-5 text-left hover:bg-surface" aria-label={`Pedido ${o.folio} de ${o.customer_name}`}>
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="font-serif text-3xl">{o.folio}</span>
                     <span className="tnum text-lg font-bold">{formatMoney(o.total_cents)}</span>

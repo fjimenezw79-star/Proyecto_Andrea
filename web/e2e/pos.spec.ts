@@ -38,6 +38,8 @@ test("doble clic en Confirmar crea una sola venta", async ({ page }) => {
 test("escanear código inexistente avisa y no cambia el carrito", async ({ page }) => {
   await login(page);
   await page.goto("/vender");
+  // la pantalla escucha al lector cuando ya mostró los productos
+  await expect(page.getByRole("button", { name: /^Agregar / }).first()).toBeVisible();
   await page.locator("body").click({ position: { x: 5, y: 5 } });
   await page.keyboard.type("ZZ99", { delay: 5 });
   await page.keyboard.press("Enter");
@@ -48,6 +50,8 @@ test("escanear código inexistente avisa y no cambia el carrito", async ({ page 
 test("escanear un código lo agrega al carrito", async ({ page }) => {
   await login(page);
   await page.goto("/vender");
+  // la pantalla escucha al lector cuando ya mostró los productos
+  await expect(page.getByRole("button", { name: /^Agregar / }).first()).toBeVisible();
   await page.locator("body").click({ position: { x: 5, y: 5 } });
   await page.keyboard.type("MA000003", { delay: 5 });
   await page.keyboard.press("Enter");

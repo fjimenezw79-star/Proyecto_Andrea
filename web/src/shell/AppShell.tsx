@@ -69,7 +69,7 @@ export function AppShell() {
   const link = (compact: boolean) =>
     ({ isActive }: { isActive: boolean }) =>
       `relative flex items-center gap-3 rounded-full px-3.5 py-2.5 font-semibold transition-colors ${
-        isActive ? "text-paper" : "text-ink hover:bg-surface"
+        isActive ? "text-wine-ink" : "text-ink hover:bg-surface/70"
       } ${compact ? "justify-center px-0" : ""}`;
 
   return (
@@ -78,7 +78,7 @@ export function AppShell() {
       <motion.aside
         animate={{ width: collapsed ? 84 : 264 }}
         transition={{ duration: reduce ? 0 : 0.32, ease: [0.2, 0.8, 0.2, 1] }}
-        className="sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-paper px-3 py-5 md:flex"
+        className="glass sticky top-3 m-3 mr-0 hidden h-[calc(100dvh-24px)] shrink-0 flex-col rounded-[28px] px-3 py-5 md:flex"
       >
         <div className={`mb-8 flex items-center gap-3 px-2 ${collapsed ? "justify-center" : ""}`}>
           <img src="/logo_ma.webp" alt="" className="size-11 shrink-0 rounded-full bg-night object-cover" />
@@ -97,7 +97,7 @@ export function AppShell() {
                   {isActive && (
                     <motion.span
                       layoutId="nav-pill"
-                      className="absolute inset-0 -z-0 rounded-full bg-ink"
+                      className="halo absolute inset-0 -z-0 rounded-full bg-wine"
                       transition={{ type: "spring", stiffness: 420, damping: 34 }}
                     />
                   )}
@@ -146,7 +146,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Encabezado del celular */}
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-paper/90 px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+12px)] backdrop-blur md:hidden">
+        <header className="glass sticky top-0 z-30 flex items-center gap-3 rounded-b-3xl px-4 pb-3 pt-[calc(env(safe-area-inset-top,0px)+12px)] md:hidden">
           <img src="/logo_ma.webp" alt="" className="size-9 rounded-full bg-night object-cover" />
           <p className="flex-1 font-serif text-2xl leading-none">Modas Andrea</p>
           <ConnectionIndicator compact />
@@ -175,7 +175,7 @@ export function AppShell() {
       {/* Barra inferior: celular */}
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-paper/95 px-2 pb-[calc(env(safe-area-inset-bottom,0px)+6px)] pt-1.5 backdrop-blur md:hidden"
+        className="glass fixed inset-x-0 bottom-0 z-40 flex rounded-t-3xl px-2 pb-[calc(env(safe-area-inset-bottom,0px)+6px)] pt-1.5 md:hidden"
       >
         {items.slice(0, 3).map((i) => (
           <NavLink key={i.to} to={i.to} className="relative flex flex-1 flex-col items-center gap-0.5 rounded-2xl py-1.5 text-xs font-semibold">
@@ -205,7 +205,7 @@ export function AppShell() {
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ duration: reduce ? 0 : 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-              className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-paper px-5 pb-[calc(env(safe-area-inset-bottom,0px)+20px)] pt-4"
+              className="glass absolute inset-x-0 bottom-0 rounded-t-3xl px-5 pb-[calc(env(safe-area-inset-bottom,0px)+20px)] pt-4"
             >
               <div className="mb-3 flex items-center justify-between">
                 <p className="font-serif text-3xl">{user!.full_name || user!.username}</p>

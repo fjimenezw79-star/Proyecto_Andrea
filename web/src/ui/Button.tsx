@@ -2,9 +2,9 @@ import { forwardRef, type ButtonHTMLAttributes } from "react";
 
 type Variant = "solid" | "wine" | "ghost" | "quiet" | "danger";
 const styles: Record<Variant, string> = {
-  solid: "bg-ink text-paper hover:opacity-90",
-  wine: "bg-wine text-wine-ink hover:opacity-90",
-  ghost: "border border-ink text-ink hover:bg-surface",
+  solid: "bg-wine text-wine-ink btn-glow hover:brightness-110",
+  wine: "bg-wine text-wine-ink btn-glow hover:brightness-110",
+  ghost: "glass-light text-ink hover:bg-surface/60",
   quiet: "text-ink hover:bg-surface",
   danger: "bg-danger text-white hover:opacity-90",
 };

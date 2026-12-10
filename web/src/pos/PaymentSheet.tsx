@@ -93,7 +93,7 @@ export function PaymentSheet({
         <Dialog.Content
           aria-label="Cobrar"
           aria-describedby={undefined}
-          className="fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-paper px-5 pb-[calc(env(safe-area-inset-bottom,0px)+20px)] pt-5 shadow-2xl md:inset-auto md:left-1/2 md:top-1/2 md:w-[min(560px,calc(100vw-48px))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl md:px-8 md:pb-8"
+          className="fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-3xl glass px-5 pb-[calc(env(safe-area-inset-bottom,0px)+20px)] pt-5 shadow-2xl md:inset-auto md:left-1/2 md:top-1/2 md:w-[min(560px,calc(100vw-48px))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-3xl md:px-8 md:pb-8"
         >
           <Dialog.Title className="sr-only">Cobrar</Dialog.Title>
           {done ? (
@@ -136,9 +136,9 @@ export function PaymentSheet({
                       role="tab"
                       aria-selected={mode === m.id}
                       onClick={() => setMode(m.id)}
-                      className={`relative min-h-11 rounded-full text-sm font-semibold ${mode === m.id ? "text-paper" : "text-ink"}`}
+                      className={`relative min-h-11 rounded-full text-sm font-semibold ${mode === m.id ? "text-wine-ink" : "text-ink"}`}
                     >
-                      {mode === m.id && <motion.span layoutId="pay-tab" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                      {mode === m.id && <motion.span layoutId="pay-tab" className="absolute inset-0 rounded-full bg-wine" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
                       <span className="relative">{m.label}</span>
                     </button>
                   ))}

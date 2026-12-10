@@ -41,8 +41,8 @@ def summary(start: date, end: date) -> dict:
         for it in s.items:
             p = it.variant.product
             by_cat[cats.get(p.category_id, "Sin categoría")] += vals[it.id]
-            t = top.setdefault(it.variant_id, {"variant_id": it.variant_id, "sku": it.variant.sku, "name": p.name,
-                                               "qty": 0, "amount_cents": 0})
+            t = top.setdefault(it.variant_id, {"variant_id": it.variant_id, "product_id": p.id, "sku": it.variant.sku,
+                                               "name": p.name, "qty": 0, "amount_cents": 0})
             t["qty"] += it.qty
             t["amount_cents"] += vals[it.id]
     for r in returns:
@@ -82,8 +82,19 @@ def summary(start: date, end: date) -> dict:
         "by_category": sorted(({"category": k, "net_cents": v} for k, v in by_cat.items() if v), key=lambda x: -x["net_cents"]),
         "by_seller": sorted(({"name": names.get(k, "?"), "sales_cents": v} for k, v in by_seller.items()), key=lambda x: -x["sales_cents"]),
         "top_products": sorted((t for t in top.values() if t["qty"] > 0), key=lambda x: (-x["qty"], -x["amount_cents"]))[:10],
+        "top_by_product": _by_product(top.values()),
         "daily": days,
     }
+
+
+def _by_product(rows) -> list[dict]:
+    """Lo más vendido sumando todas las tallas/colores de cada producto."""
+    out: dict[int, dict] = {}
+    for t in rows:
+        g = out.setdefault(t["product_id"], {"product_id": t["product_id"], "name": t["name"], "qty": 0, "amount_cents": 0})
+        g["qty"] += t["qty"]
+        g["amount_cents"] += t["amount_cents"]
+    return sorted((g for g in out.values() if g["qty"] > 0), key=lambda x: (-x["qty"], -x["amount_cents"]))[:10]
 
 
 def _cell(v):
@@ -110,7 +121,8 @@ def sales_csv(start: date, end: date) -> str:
 def dashboard(is_admin: bool, low_stock_threshold: int) -> dict:
     today = date.today()
     t = summary(today, today)["summary"]
-    m = summary(today.replace(day=1), today)["summary"]
+    month = summary(today.replace(day=1), today)
+    m = month["summary"]
     due = (session.query(Layaway).filter(Layaway.status == "pending", Layaway.deadline <= today + timedelta(days=7))
            .order_by(Layaway.deadline).limit(20).all())
     since = datetime.now() - timedelta(days=30)
@@ -139,6 +151,22 @@ def dashboard(is_admin: bool, low_stock_threshold: int) -> dict:
         "low_stock": [{"variant_id": v.id, "product_id": v.product_id, "sku": v.sku, "name": v.product.name, "stock": v.stock} for v in low],
         "depletion": sorted(depletion, key=lambda x: x["days_left"]),
     }
+    # Tendencias para el panel: 30 días, comparaciones, departamentos y lo más vendido (con foto).
+    last30 = summary(today - timedelta(days=29), today)
+    week_ago = today - timedelta(days=7)
+    prev_month_end = today.replace(day=1) - timedelta(days=1)
+    prev_month_day = prev_month_end.replace(day=min(today.day, prev_month_end.day))
+    out["daily"] = last30["daily"]
+    out["today_prev_cents"] = summary(week_ago, week_ago)["summary"]["net_cents"]
+    out["month_prev_cents"] = summary(prev_month_end.replace(day=1), prev_month_day)["summary"]["net_cents"]
+    out["by_category"] = month["by_category"]
+    top = []
+    for t in last30["top_by_product"][:5]:
+        prod = session.get(Product, t["product_id"])
+        photo = prod.photos[0] if prod and prod.photos else None
+        top.append({"product_id": t["product_id"], "name": t["name"], "qty": t["qty"],
+                    "thumb_url": f"/uploads/{photo.thumb_filename}" if photo else None})
+    out["top"] = top
     if is_admin:
         out["month_profit_cents"] = m["gross_profit_cents"]
         out["month_net_profit_cents"] = m["net_profit_cents"]

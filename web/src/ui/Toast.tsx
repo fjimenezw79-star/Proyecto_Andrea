@@ -30,7 +30,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.25 }}
               className={`max-w-md rounded-full px-5 py-2.5 text-center font-semibold shadow-lg ${
-                t.tone === "error" ? "bg-danger text-white" : t.tone === "ok" ? "bg-ink text-paper" : "bg-ink text-paper"
+                t.tone === "error" ? "bg-danger text-white" : t.tone === "ok" ? "glass text-ink" : "glass text-ink"
               }`}
             >
               {t.text}

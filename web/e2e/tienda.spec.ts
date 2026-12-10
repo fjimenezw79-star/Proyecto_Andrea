@@ -1,4 +1,5 @@
 import { expect, test, type Browser } from "@playwright/test";
+import path from "node:path";
 import { login } from "./helpers";
 
 /** Un cliente cualquiera: sin sesión en el sistema. */
@@ -110,4 +111,67 @@ test("los productos que no están en la tienda no se ven", async ({ page, browse
   await expect(shop.getByText("No encontramos “Termos infantiles”")).toBeVisible();
   await ctx.close();
   await page.getByRole("switch").click();
+});
+
+test("la ficha de la tienda muestra las fotos en el carrusel Pila 3D", async ({ page, browser }) => {
+  // el administrador agrega una segunda foto a un producto
+  await login(page);
+  await page.goto("/inventario");
+  await page.getByRole("link", { name: /Regla de 30 cm/ }).first().click();
+  await page.locator('input[type="file"]').first().setInputFiles(path.join(import.meta.dirname, "fixtures", "termo.jpg"));
+  await expect(page.getByText("Foto agregada.")).toBeVisible();
+
+  const { ctx, page: shop } = await visitor(browser);
+  await shop.goto("/tienda/");
+  await shop.getByLabel("Buscar en el catálogo").fill("regla de 30");
+  await shop.getByRole("button", { name: /^Regla de 30 cm/ }).click();
+  const sheet = shop.getByRole("dialog", { name: "Detalle del producto" });
+  const car = sheet.getByRole("group", { name: "Fotos del producto" });
+  await expect(car.getByText("1 / 2")).toBeVisible();
+  await car.getByRole("button", { name: "Foto siguiente" }).click();
+  await expect(car.getByText("2 / 2")).toBeVisible();
+  await expect(car.getByRole("button", { name: "Foto siguiente" })).toBeDisabled();
+  await car.getByRole("button", { name: "Ver foto 1" }).click();
+  await expect(car.getByText("1 / 2")).toBeVisible();
+
+  // un producto con una sola foto no muestra controles
+  await sheet.getByRole("button", { name: "Cerrar" }).click();
+  await shop.getByLabel("Buscar en el catálogo").fill("crayones");
+  await shop.getByRole("button", { name: /^Crayones/ }).click();
+  await expect(sheet.getByRole("button", { name: "Foto siguiente" })).toHaveCount(0);
+  await ctx.close();
+});
+
+test("la tienda en modo oscuro conserva el contraste de avisos y errores", async ({ browser }) => {
+  const ctx = await browser.newContext({ locale: "es-MX", colorScheme: "dark", baseURL: "http://127.0.0.1:5055" });
+  const page = await ctx.newPage();
+  await page.goto("/tienda/");
+  const ratios = await page.evaluate(() => {
+    const host = document.createElement("div");
+    host.innerHTML = '<div class="prod"><span class="stock low">Quedan 2</span><span class="stock out">Agotado</span></div>';
+    document.body.append(host);
+    const err = document.getElementById("o-err")!;
+    err.hidden = false;
+    err.textContent = "Escribe tu nombre.";
+    const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+    const lum = ([r, g, b]: number[]) => {
+      const f = (v: number) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const ratio = (a: string, b: string) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+    const paper = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim();
+    const probe = document.createElement("i"); probe.style.color = paper; document.body.append(probe);
+    const paperRgb = getComputedStyle(probe).color;
+    const cs = (el: Element) => getComputedStyle(el);
+    const low = host.querySelector(".stock.low")!, out = host.querySelector(".stock.out")!;
+    return {
+      low: ratio(cs(low).color, cs(low).backgroundColor),
+      out: ratio(cs(out).color, cs(out).backgroundColor),
+      err: ratio(cs(err).color, paperRgb),
+    };
+  });
+  expect(ratios.low).toBeGreaterThanOrEqual(4.5);
+  expect(ratios.out).toBeGreaterThanOrEqual(4.5);
+  expect(ratios.err).toBeGreaterThanOrEqual(4.5);
+  await ctx.close();
 });

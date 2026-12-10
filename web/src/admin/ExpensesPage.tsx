@@ -61,7 +61,7 @@ export function ExpensesPage() {
   return (
     <section className="mx-auto max-w-4xl px-4 pb-12 pt-6 md:px-8">
       <h1 className="font-serif text-5xl leading-none md:text-6xl">Gastos</h1>
-      <form onSubmit={add} className="mt-8 grid gap-4 rounded-3xl bg-surface p-5 sm:grid-cols-[2fr_1fr_1fr]" noValidate>
+      <form onSubmit={add} className="mt-8 grid gap-4 rounded-3xl glass p-5 sm:grid-cols-[2fr_1fr_1fr]" noValidate>
         <Field label="Concepto" value={desc} onChange={(e) => setDesc(e.target.value)} error={errors.description} placeholder="Recibo de luz" />
         <label className="grid gap-1.5 text-sm font-semibold">
           Categoría

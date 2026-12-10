@@ -1,8 +1,12 @@
-/** Detecta un lector de códigos USB: escribe muy rápido (menos de 60 ms entre teclas) y termina con Enter. */
-export function createScanDetector(onScan: (code: string) => void, { minLength = 4, maxGapMs = 60 } = {}) {
+/** Detecta un lector de códigos USB: escribe muy rápido y termina con Enter.
+ *  Se mide el promedio por tecla (un lector va a menos de ~30 ms; una persona a más de ~90 ms), así una tecla
+ *  que la pantalla retrasa no impide reconocer el código. Una pausa larga reinicia lo leído. */
+export type ScanDetector = { handleKey: (e: KeyboardEvent) => boolean; reset: () => void };
+
+export function createScanDetector(onScan: (code: string) => void, { minLength = 4, maxAvgMs = 45, resetGapMs = 400 } = {}): ScanDetector {
   let buffer = "";
+  let first = 0;
   let last = 0;
-  let fast = true;
 
   function handleKey(e: KeyboardEvent): boolean {
     const now = Date.now();
@@ -10,20 +14,20 @@ export function createScanDetector(onScan: (code: string) => void, { minLength =
     last = now;
     if (e.key === "Enter") {
       const code = buffer;
-      const wasScan = fast && code.length >= minLength;
+      const avg = code.length ? (now - first) / code.length : Infinity;
+      const wasScan = code.length >= minLength && avg <= maxAvgMs;
       buffer = "";
-      fast = true;
       if (wasScan) onScan(code);
       return wasScan;
     }
     if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return false;
-    if (buffer && gap > maxGapMs) {
+    if (!buffer || gap > resetGapMs) {
       buffer = "";
-      fast = true;
+      first = now;
     }
     buffer += e.key;
     return false;
   }
 
-  return { handleKey, reset: () => ((buffer = ""), (fast = true)) };
+  return { handleKey, reset: () => { buffer = ""; } };
 }
