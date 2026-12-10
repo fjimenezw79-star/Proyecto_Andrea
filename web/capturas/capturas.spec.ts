@@ -154,6 +154,10 @@ test("17 escanear con la cámara", async ({ page }) => {
 });
 
 test("18 reconocer por foto", async ({ page }) => {
+  // El video simulado muestra la etiqueta MA000015: el lector la encontraría y cerraría la hoja.
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("sin cámara", "NotAllowedError"));
+  });
   await login(page);
   await page.goto("/configuracion");
   await page.getByRole("button", { name: "Preparar fotos ahora" }).click();
