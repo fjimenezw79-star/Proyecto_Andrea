@@ -1,6 +1,6 @@
 import * as Switch from "@radix-ui/react-switch";
+import { Carousel3D } from "../ui/Carousel3D";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, Camera, ImagePlus, Tags, Trash2 } from "lucide-react";
 import { ScanSheet } from "../scan/ScanSheet";
 import { prepareInBackground } from "../vision/prepare";
@@ -50,7 +50,6 @@ export function ProductDetail() {
   const { isAdmin } = useAuth();
   const toast = useToast();
   const qc = useQueryClient();
-  const reduce = useReducedMotion();
   const fileRef = useRef<HTMLInputElement>(null);
   const [entry, setEntry] = useState(false);
   const [adjust, setAdjust] = useState(false);
@@ -83,7 +82,6 @@ export function ProductDetail() {
 
   if (product.isLoading) return <p className="p-8 text-muted">Cargando…</p>;
   if (!p) return <p className="p-8 text-muted">No encontramos ese producto.</p>;
-  const photo = p.photos[Math.min(photoIdx, p.photos.length - 1)];
   const sku = (v: Variant) => v.sku;
 
   return (
@@ -93,15 +91,17 @@ export function ProductDetail() {
       </Link>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,420px)_1fr]">
         <div>
-          <div className="relative aspect-square overflow-hidden rounded-3xl bg-surface">
-            <AnimatePresence mode="wait">
-              {photo && <motion.img key={photo.id} src={photo.url} alt={p.name} initial={reduce ? false : { opacity: 0, scale: 1.03 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="absolute inset-0 size-full object-cover" />}
-            </AnimatePresence>
-          </div>
+          <Carousel3D
+            label={`Fotos de ${p.name}`}
+            photos={p.photos.map((ph, i) => ({ url: ph.url, alt: `${p.name}, foto ${i + 1}` }))}
+            index={photoIdx}
+            onIndexChange={setPhotoIdx}
+            thumbs={false}
+          />
           <ul className="mt-3 flex flex-wrap gap-2" aria-label="Fotos">
             {p.photos.map((ph, i) => (
               <li key={ph.id} className="relative">
-                <button onClick={() => setPhotoIdx(i)} className={`block size-16 overflow-hidden rounded-xl border-2 ${i === photoIdx ? "border-ink" : "border-transparent"}`} aria-label={`Ver foto ${i + 1}`}>
+                <button onClick={() => setPhotoIdx(i)} className={`block size-16 overflow-hidden rounded-xl border-2 ${i === photoIdx ? "border-wine" : "border-transparent"}`} aria-label={`Ver foto ${i + 1}`}>
                   <img src={ph.thumb_url} alt="" className="size-full object-cover" />
                 </button>
                 {isAdmin && p.photos.length > 1 && (
