@@ -4,9 +4,9 @@ import { login } from "./helpers";
 
 const PAGES = ["/vender", "/apartados", "/caja", "/clientes", "/inventario", "/ventas", "/panel", "/reportes", "/gastos", "/productos/nuevo", "/categorias", "/configuracion", "/bitacora", "/conectar"];
 
-for (const [w, h] of [[390, 844], [1280, 800]] as const) {
-  test(`sin fallas graves de accesibilidad a ${w}px`, async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+for (const [w, h, scheme] of [[390, 844, "light"], [1280, 800, "light"], [1280, 800, "dark"]] as const) {
+  test(`sin fallas graves de accesibilidad a ${w}px (${scheme})`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme });
     const page = await ctx.newPage();
     await page.goto("/entrar");
     await page.waitForTimeout(900);
