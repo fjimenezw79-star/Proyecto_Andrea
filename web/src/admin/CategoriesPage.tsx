@@ -79,7 +79,7 @@ export function CategoriesPage() {
     <section className="mx-auto max-w-3xl px-4 pb-12 pt-6 md:px-8">
       <h1 className="font-serif text-5xl leading-none md:text-6xl">Categorías</h1>
       <p className="mt-2 text-muted">Cada categoría aparece como filtro en el punto de venta y, más adelante, como sección de la tienda en línea.</p>
-      <form onSubmit={add} className="mt-8 grid gap-3 rounded-3xl bg-surface p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <form onSubmit={add} className="mt-8 grid gap-3 rounded-3xl glass p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <Field label="Nueva categoría" value={name} onChange={(e) => setName(e.target.value)} error={error} placeholder="Termos" />
         <label className="grid gap-1.5 text-sm font-semibold">
           Dentro de

@@ -22,7 +22,7 @@ export function ProductGrid({ products, onAdd, inCart }: { products: Product[]; 
                   type="button"
                   disabled={v.stock <= 0}
                   onClick={() => onAdd(p, i)}
-                  className="group flex w-full flex-col gap-2 text-left disabled:opacity-60"
+                  className="glass-flat group flex w-full flex-col gap-2 rounded-3xl p-2 text-left disabled:opacity-60"
                 >
                   <span className="sr-only">Agregar </span>
                   <span className="relative block aspect-[4/5] overflow-hidden rounded-2xl bg-surface" aria-hidden>
@@ -41,7 +41,7 @@ export function ProductGrid({ products, onAdd, inCart }: { products: Product[]; 
                         key={inCart[v.id]}
                         initial={reduce ? false : { scale: 0.6 }}
                         animate={{ scale: [1.15, 1] }}
-                        className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-ink font-bold text-paper tnum"
+                        className="halo absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-wine font-bold text-wine-ink tnum"
                         aria-hidden
                       >
                         {inCart[v.id]}

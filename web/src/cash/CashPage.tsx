@@ -77,7 +77,7 @@ export function CashPage() {
     <section className="px-4 pb-12 pt-6 md:px-8">
       <h1 className="font-serif text-5xl leading-none md:text-6xl">Caja</h1>
       {cur.isLoading ? <p className="mt-6 text-muted">Cargando…</p> : !session ? (
-        <form onSubmit={open} className="mt-8 grid max-w-md gap-4 rounded-3xl bg-surface p-6" noValidate>
+        <form onSubmit={open} className="mt-8 grid max-w-md gap-4 rounded-3xl glass p-6" noValidate>
           <p>No hay caja abierta. Cuenta el dinero con el que empiezas el turno.</p>
           <Field label="Fondo inicial" inputMode="decimal" value={opening} onChange={(e) => setOpening(e.target.value)} error={err} placeholder="500.00" />
           <Button type="submit" size="lg" disabled={busy}>Abrir caja</Button>

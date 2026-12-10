@@ -48,7 +48,7 @@ export function UsersPage() {
         <ul aria-label="Usuarios" className="mt-8 grid gap-3">
           {(q.data?.users ?? []).map((u, i) => (
             <motion.li key={u.id} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: reduce ? 0 : Math.min(i, 8) * 0.03 }}
-              className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-3xl border border-line p-4 ${u.active ? "" : "bg-surface"}`}>
+              className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-3xl glass-flat p-4 ${u.active ? "" : "bg-surface"}`}>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{u.name}{u.is_me && <span className="text-muted"> · tú</span>}</p>
                 <p className="text-sm text-muted">

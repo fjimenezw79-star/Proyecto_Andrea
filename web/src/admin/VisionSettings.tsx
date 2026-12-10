@@ -36,7 +36,7 @@ export function VisionSettings() {
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      <div className="grid content-start gap-3 rounded-3xl bg-surface p-5">
+      <div className="grid content-start gap-3 rounded-3xl glass p-5">
         <p className="flex items-center gap-2 font-semibold"><ScanSearch className="size-5" aria-hidden /> Reconocer por foto</p>
         <p className="text-sm text-muted" data-testid="vision-count">
           {missing.isLoading || index.isLoading ? "Revisando…" : `${ready} ${ready === 1 ? "foto lista" : "fotos listas"} · ${pending} sin preparar`}
@@ -51,7 +51,7 @@ export function VisionSettings() {
         )}
         <p className="text-xs text-muted">Las fotos nuevas se preparan solas al guardarlas. Este paso hace falta solo con fotos de antes.</p>
       </div>
-      <div className="grid content-start gap-3 rounded-3xl bg-surface p-5">
+      <div className="grid content-start gap-3 rounded-3xl glass p-5">
         <p className="flex items-center gap-2 font-semibold"><Sparkles className="size-5" aria-hidden /> Buscar con IA</p>
         {ai.data?.configured ? (
           <p className="text-sm text-muted tnum" data-testid="ai-usage">{ai.data.used} de {ai.data.limit} consultas este mes · {ai.data.model}</p>

@@ -55,7 +55,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         <Dialog.Content
           aria-label="Buscar"
           aria-describedby={undefined}
-          className="fixed left-1/2 top-[12vh] z-50 w-[min(640px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-3xl border border-line bg-paper shadow-2xl data-[state=open]:animate-[pop_.22s_cubic-bezier(.2,.8,.2,1)]"
+          className="fixed left-1/2 top-[12vh] z-50 w-[min(640px,calc(100vw-32px))] -translate-x-1/2 overflow-hidden rounded-3xl glass shadow-2xl data-[state=open]:animate-[pop_.22s_cubic-bezier(.2,.8,.2,1)]"
         >
           <Dialog.Title className="sr-only">Buscar</Dialog.Title>
           <Command shouldFilter={false} label="Buscar productos y secciones">

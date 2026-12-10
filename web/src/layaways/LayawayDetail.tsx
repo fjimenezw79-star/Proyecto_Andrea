@@ -85,7 +85,7 @@ export function LayawayDetail() {
         <span className={`rounded-full px-4 py-1.5 font-semibold ${l.overdue || l.status === "cancelled" ? "bg-wine text-wine-ink" : l.status === "settled" ? "bg-ink text-paper" : "bg-surface"}`}>{status}</span>
       </div>
 
-      <div className="mt-8 grid gap-4 rounded-3xl bg-surface p-6 sm:grid-cols-3">
+      <div className="mt-8 grid gap-4 rounded-3xl glass p-6 sm:grid-cols-3">
         <div><p className="text-sm text-muted">Total</p><p className="tnum font-serif text-4xl">{formatMoney(l.total_cents)}</p></div>
         <div><p className="text-sm text-muted">Pagado</p><p className="tnum font-serif text-4xl">{formatMoney(l.paid_cents)}</p></div>
         <div><p className="text-sm text-muted">Saldo</p><p data-testid="balance" className="tnum font-serif text-4xl text-wine">{formatMoney(l.balance_cents)}</p></div>
