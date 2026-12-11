@@ -48,6 +48,9 @@ AUDITED = {
     "layaways.cancel": "Canceló apartado",
     "clients.create": "Registró cliente",
     "clients.update": "Editó cliente",
+    "clients.greeted": "Felicitó por cumpleaños",
+    "promotions.create": "Creó promoción",
+    "promotions.update": "Editó promoción",
     "expenses.create": "Registró gasto",
     "expenses.update": "Editó gasto",
     "expenses.delete": "Eliminó gasto",
@@ -76,6 +79,17 @@ def event_time() -> datetime:
     except RuntimeError:  # fuera de una petición (scripts)
         pass
     return datetime.now().replace(microsecond=0)
+
+
+def queued_time() -> datetime | None:
+    """Hora en que la tablet hizo la acción si viene de su cola (X-Offline), aunque suba a los pocos segundos.
+    Sirve para respetar lo que se cobró (promociones, puntos); el stock negativo sigue pidiendo is_offline()."""
+    try:
+        if request.headers.get("X-Offline") == "1":
+            return getattr(g, "client_time", None)
+    except RuntimeError:
+        pass
+    return None
 
 
 def is_offline() -> bool:

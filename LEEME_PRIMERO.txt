@@ -1,4 +1,4 @@
-MODAS ANDREA (YUDA) - SISTEMA DE VENTAS - VERSION 1.0
+MODAS ANDREA (YUDA) - SISTEMA DE VENTAS - VERSION 1.2
 =====================================================
 
 1. Extrae este ZIP en una carpeta fija, por ejemplo C:\ModasAndrea

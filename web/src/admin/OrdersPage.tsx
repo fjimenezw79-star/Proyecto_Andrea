@@ -17,7 +17,7 @@ export type OrderStatus = "pending" | "confirmed" | "paid" | "rejected";
 export type OnlineOrder = {
   id: string; folio: string; created_at: string; source: string; customer_name: string; phone: string;
   delivery: "pickup" | "shipping"; address: string; note: string; status: OrderStatus; reason: string | null;
-  items: { variant_id: number; sku: string; name: string; variant: string; qty: number; unit_price_cents: number; available: boolean }[];
+  items: { variant_id: number; sku: string; name: string; variant: string; qty: number; unit_price_cents: number; available: boolean; promo_discount_cents?: number; promotion_name?: string | null }[];
   subtotal_cents: number; shipping_cents: number; total_cents: number; sale_id: string | null;
 };
 type Counts = Record<OrderStatus, number>;
@@ -144,7 +144,10 @@ function OrderDialog({ order: o, onClose }: { order: OnlineOrder | null; onClose
             {o.items.map((it) => (
               <li key={it.variant_id} className="flex justify-between gap-3 bg-paper px-4 py-2.5">
                 <span>{it.qty} × {it.name}{it.variant && it.variant !== "Única" ? ` · ${it.variant}` : ""} <span className="text-sm text-muted">{it.sku}</span></span>
-                <span className="tnum font-semibold">{formatMoney(it.qty * it.unit_price_cents)}</span>
+                <span className="text-right">
+                  <span className="tnum block font-semibold">{formatMoney(it.qty * it.unit_price_cents - (it.promo_discount_cents ?? 0))}</span>
+                  {!!it.promo_discount_cents && <span className="block text-sm font-semibold text-ok">{it.promotion_name ?? "Promoción"} −{formatMoney(it.promo_discount_cents)}</span>}
+                </span>
               </li>
             ))}
           </ul>

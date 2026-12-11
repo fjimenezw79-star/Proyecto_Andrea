@@ -33,6 +33,19 @@ def summary():
     return ok(**reports.summary(*p))
 
 
+@bp.get("/reports/seller/<key>")
+@admin_required
+def seller(key: str):
+    p = _period()
+    if not p:
+        return fail("Periodo no válido: usa fechas AAAA-MM-DD, de máximo un año.", 400, "from")
+    k = reports.ONLINE if key == reports.ONLINE else (int(key) if key.isdigit() else None)
+    d = reports.seller_detail(k, *p) if k is not None else None
+    if d is None:
+        return fail("Ese vendedor no existe.", 404)
+    return ok(**d)
+
+
 @bp.get("/reports/sales.csv")
 @admin_required
 def sales_csv():
@@ -48,3 +61,9 @@ def sales_csv():
 @login_required
 def dashboard():
     return ok(**reports.dashboard(current_user.is_admin, int(get_settings()["low_stock_threshold"])))
+
+
+@bp.get("/dashboard/goal")
+@login_required
+def goal():
+    return ok(**reports.goal(current_user.id))

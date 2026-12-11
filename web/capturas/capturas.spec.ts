@@ -29,6 +29,15 @@ async function phone(browser: Browser, scale = 1.5) {
 
 test.describe.configure({ timeout: 180_000 });
 
+// Las capturas del manual van en el azul de siempre: se apaga el tema de temporada (en diciembre sería Navidad).
+// Solo "45-temporada" enciende uno a propósito para mostrarlo, y al terminar lo vuelve a apagar.
+test.beforeAll(async ({ browser }) => {
+  const page = await browser.newPage({ baseURL: "http://127.0.0.1:5055" });
+  await login(page);
+  expect((await call(page, "PUT", "/api/settings", { season_mode: "off" })).status).toBe(200);
+  await page.close();
+});
+
 test("01 entrar", async ({ page }) => {
   await page.goto("/entrar");
   await settle(page);
@@ -240,4 +249,72 @@ test("10 reportes, 11 panel, 12 conectar, 38 usuarios y 39 restablecer", async (
   await page.getByRole("button", { name: "Restablecer contraseña de vendedor" }).click();
   await settle(page, 600);
   await shot(page, "39-restablecer");
+});
+
+test("40 promociones y 41 canje de puntos", async ({ page }) => {
+  await login(page);
+  const v = await variantOf(page, "MA000013");
+  const hoy = new Date().toISOString().slice(0, 10);
+  const cli = (await call(page, "POST", "/api/clients", { name: "Paola Ramírez", phone: "4739998877" })).json.client;
+  // compra previa (antes de la promoción) para que junte puntos
+  const r = await call(page, "POST", "/api/sales", { client_id: cli.id, items: [{ variant_id: v.id, qty: 2 }], payments: [{ method: "card", amount_cents: v.price_cents * 2 }] });
+  expect(r.status, JSON.stringify(r.json)).toBe(201);
+  const promo = await call(page, "POST", "/api/promotions", { name: "Regreso a clases", kind: "percent", percent: 15, scope: "all", starts_on: hoy, ends_on: hoy, weekdays: 127, active: true, no_returns: false });
+  expect(promo.status).toBe(201);
+  await page.goto("/promociones");
+  await settle(page);
+  await shot(page, "40-promociones");
+  await page.goto("/vender");
+  await page.getByRole("button", { name: /^Cliente/ }).click();
+  const dlg = page.getByRole("dialog", { name: "Cliente" });
+  await dlg.getByLabel("Buscar cliente").fill("Paola Ramírez");
+  await dlg.getByRole("button", { name: /^Paola Ramírez/ }).first().click();
+  await page.getByRole("button", { name: /^Agregar Termo clásico rojo/ }).click();
+  await page.getByRole("button", { name: /^Cobrar/ }).click();
+  const pay = page.getByRole("dialog", { name: "Cobrar" });
+  await pay.getByRole("checkbox", { name: /Usar puntos/ }).check();
+  await settle(page, 600);
+  await shot(page, "41-canje-puntos");
+  await call(page, "PATCH", `/api/promotions/${promo.json.promotion.id}`, { active: false });
+});
+
+test("42 cumpleaños, 43 meta y 44 por vendedor", async ({ page }) => {
+  await login(page);
+  const now = new Date();
+  await call(page, "POST", "/api/clients", { name: "Marisol Hernández", phone: "473 555 0199", birth_day: now.getDate(), birth_month: now.getMonth() + 1 });
+  await page.goto("/clientes");
+  await settle(page);
+  await shot(page, "42-cumpleanos");
+  await page.goto("/panel");
+  await page.getByRole("region", { name: "Meta del día" }).scrollIntoViewIfNeeded();
+  await settle(page, 1400);
+  await shot(page, "43-meta");
+  await page.goto("/reportes");
+  await page.getByTestId("by-seller").getByRole("button").first().click();
+  await settle(page, 900);
+  await shot(page, "44-por-vendedor");
+});
+
+test("45 temporada", async ({ page }) => {
+  await login(page);
+  expect((await call(page, "PUT", "/api/settings", { season_mode: "navidad" })).status).toBe(200);
+  try {
+    await page.goto("/panel");
+    await settle(page, 1800);
+    await shot(page, "45-temporada");
+  } finally {
+    await call(page, "PUT", "/api/settings", { season_mode: "off" });
+  }
+});
+
+test("46 alta con foto", async ({ page }) => {
+  await login(page); // las fotos ya quedaron preparadas en la captura 18
+  // IA simulada para mostrar el botón (nunca se llama a la API real)
+  await page.route("**/api/vision/ai", (route) => route.fulfill({ json: { ok: true, enabled: true, configured: true, used: 3, limit: 100, model: "claude", product_fill: true } }));
+  await page.goto("/productos/nuevo");
+  const start = page.getByRole("region", { name: "Empezar con una foto" });
+  await start.getByLabel("Foto del producto nuevo").setInputFiles(path.join(FOTOS, "p015.webp"));
+  await expect(start.getByRole("button", { name: /^Usar \$/ })).toBeVisible({ timeout: 30_000 });
+  await settle(page, 700);
+  await shot(page, "46-alta-foto");
 });

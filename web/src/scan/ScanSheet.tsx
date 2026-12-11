@@ -19,7 +19,7 @@ type AiStatus = { enabled: boolean; used: number; limit: number };
 const SHOWN = 3;
 const SENT_TO_AI = 8;
 
-async function productsById(ids: number[]): Promise<Map<number, Product>> {
+export async function productsById(ids: number[]): Promise<Map<number, Product>> {
   const c = await loadCatalog();
   const map = new Map((c?.products ?? []).filter((p) => ids.includes(p.id)).map((p) => [p.id, p]));
   await Promise.all(ids.filter((id) => !map.has(id)).map(async (id) => {
@@ -32,7 +32,7 @@ async function productsById(ids: number[]): Promise<Map<number, Product>> {
   return map;
 }
 
-function toDataUrl(src: HTMLCanvasElement | ImageBitmap | HTMLVideoElement): string {
+export function toDataUrl(src: HTMLCanvasElement | ImageBitmap | HTMLVideoElement): string {
   const [w, h] = src instanceof HTMLVideoElement ? [src.videoWidth, src.videoHeight] : [src.width, src.height];
   const k = Math.min(1, 1024 / Math.max(w, h));
   const c = document.createElement("canvas");

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { useAuth } from "../auth/AuthProvider";
 import { api, ApiError } from "../lib/api";
 import { cartReducer, loadCart, salePayload, saveCart, totals, type Payment } from "../lib/cart";
+import { refreshPromotions, usePromotions } from "../lib/usePromotions";
 import { useLiveStock } from "../lib/liveStock";
 import { formatMoney } from "../lib/money";
 import { createScanDetector } from "../lib/scanner";
@@ -16,7 +17,8 @@ import { PaymentSheet, type SaleResult } from "./PaymentSheet";
 import { ClientPicker } from "../clients/ClientPicker";
 import { NewLayawaySheet } from "../layaways/NewLayawaySheet";
 import { ProductGrid } from "./ProductGrid";
-import { filterCatalog, findByCode, loadCatalog, provisionalFolio, type Catalog } from "../offline/cache";
+import { filterCatalog, findByCode, loadCatalog, provisionalFolio, spendCachedPoints, type Catalog } from "../offline/cache";
+import { useBusinessSettings } from "../lib/settings";
 import { ScanSheet } from "../scan/ScanSheet";
 import { isNetworkError, queueAction } from "../offline/offlineAction";
 import { useOffline } from "../offline/OfflineProvider";
@@ -91,7 +93,7 @@ export function PosPage() {
 
   const addVariant = useCallback(
     (p: Product, v: Variant) => {
-      dispatch({ type: "add", line: { variantId: v.id, name: p.name, attrs: v.attrs, priceCents: v.price_cents, qty: 1, stock: v.stock, discountCents: 0, photo: p.photos[0]?.thumb_url ?? "" } });
+      dispatch({ type: "add", line: { variantId: v.id, productId: p.id, categoryId: p.category_id ?? null, name: p.name, attrs: v.attrs, priceCents: v.price_cents, qty: 1, stock: v.stock, discountCents: 0, photo: p.photos[0]?.thumb_url ?? "" } });
     },
     [],
   );
@@ -147,9 +149,22 @@ export function PosPage() {
   }, [addVariant, addByCode, paying, picking, laying, scanning]);
 
   const inCart = useMemo(() => Object.fromEntries(cart.lines.map((l) => [l.variantId, l.qty])), [cart.lines]);
-  const t = totals(cart);
+  const promos = usePromotions();
+  const settings = useBusinessSettings().data;
+  // carritos guardados antes de las promociones no traen producto ni departamento: se completan del catálogo
+  const fillMeta = useCallback(async () => {
+    const c = await loadCatalog().catch(() => undefined);
+    if (!c) return;
+    const meta: Record<number, { productId: number; categoryId: number | null }> = {};
+    for (const p of c.products) for (const v of p.variants) meta[v.id] = { productId: p.id, categoryId: p.category_id ?? null };
+    dispatch({ type: "setMeta", meta });
+  }, []);
+  useEffect(() => {
+    fillMeta();
+  }, [fillMeta]);
+  const t = totals(cart, promos);
 
-  async function saveOffline(body: ReturnType<typeof salePayload>, payments: Payment[], clientTime: string): Promise<SaleResult> {
+  async function saveOffline(body: ReturnType<typeof salePayload> & { points_redeemed: number; point_value_cents: number }, payments: Payment[], clientTime: string): Promise<SaleResult> {
     markOffline();
     if (payments.some((p) => p.method === "credit"))
       throw new Error("El saldo a favor solo se puede usar con señal. Cobra con otra forma de pago.");
@@ -159,24 +174,32 @@ export function PosPage() {
     const folio = provisionalFolio(cart.id);
     await queueAction(
       qc,
-      { uid: cart.id, user: user!.id, kind: "sale", label: `Venta ${folio} · ${formatMoney(t.total)}`, path: "/api/sales", json: body, clientTime, stock: Object.fromEntries(cart.lines.map((l) => [l.variantId, l.qty])) },
+      { uid: cart.id, user: user!.id, kind: "sale", label: `Venta ${folio} · ${formatMoney(payments.reduce((s, p) => s + p.amountCents, 0))}`, path: "/api/sales", json: body, clientTime, stock: Object.fromEntries(cart.lines.map((l) => [l.variantId, l.qty])) },
       Object.fromEntries(cart.lines.map((l) => [l.variantId, l.stock])),
     );
+    if (body.points_redeemed && cart.clientId) await spendCachedPoints(cart.clientId, body.points_redeemed);
     const change = payments.reduce((s, p) => s + (p.method === "cash" ? (p.receivedCents ?? p.amountCents) - p.amountCents : 0), 0);
-    const r = { folio, total_cents: t.total, change_cents: change, offline: true };
-    return { ...r, ticket: cartTicket(cart, payments, r, user!.full_name || user!.username, clientTime) };
+    const paid = payments.reduce((s, p) => s + p.amountCents, 0);
+    const r = { folio, total_cents: paid, change_cents: change, offline: true };
+    return { ...r, ticket: cartTicket(cart, payments, r, user!.full_name || user!.username, clientTime, promos, { redeemed: body.points_redeemed, valueCents: settings?.point_value_cents ?? 10 }) };
   }
 
-  async function confirm(payments: Payment[]): Promise<SaleResult> {
-    const body = salePayload(cart, payments);
+  async function confirm(payments: Payment[], pointsRedeemed = 0): Promise<SaleResult> {
+    const body = { ...salePayload(cart, payments, t.hits), points_redeemed: pointsRedeemed, point_value_cents: settings?.point_value_cents ?? 10 };
     const clientTime = nowLocalIso();
     try {
       const d = await api<{ sale: SaleResult & SaleForTicket }>("/api/sales", { method: "POST", json: body, headers: clientHeaders(cart.id, clientTime) });
-      if (d.sale.total_cents !== t.total)
+      if (d.sale.total_cents !== t.total - pointsRedeemed * (settings?.point_value_cents ?? 10))
         toast(`Esta venta ya se había registrado como #${d.sale.folio} por ${formatMoney(d.sale.total_cents)}. Revisa el carrito antes de cobrar otra vez.`, "error");
       return { ...d.sale, ticket: saleTicket(d.sale) };
     } catch (e) {
       if (isNetworkError(e)) return saveOffline(body, payments, clientTime);
+      if (e instanceof ApiError && e.status === 409 && e.data.code === "promos_changed") {
+        await refreshPromotions();
+        await fillMeta();
+        setPaying(false);
+        toast("Las promociones cambiaron; revisa el total.", "error");
+      }
       if (e instanceof ApiError && e.status === 409 && typeof e.data.variant_id === "number" && typeof e.data.available === "number")
         dispatch({ type: "refreshStock", stock: { [e.data.variant_id]: e.data.available } });
       throw e;
@@ -188,9 +211,10 @@ export function PosPage() {
     setMobileCart(false);
     dispatch({ type: "clear" });
     qc.invalidateQueries({ queryKey: ["products"] });
+    qc.invalidateQueries({ queryKey: ["goal"] });
   }
 
-  const panel = <CartPanel key={cart.id} cart={cart} dispatch={dispatch} role={user!.role} onCharge={() => setPaying(true)} onPickClient={() => setPicking(true)} onLayaway={() => (cart.client ? setLaying(true) : (setPendingLayaway(true), setPicking(true)))} />;
+  const panel = <CartPanel key={cart.id} promos={promos} cart={cart} dispatch={dispatch} role={user!.role} onCharge={() => setPaying(true)} onPickClient={() => setPicking(true)} onLayaway={() => (cart.client ? setLaying(true) : (setPendingLayaway(true), setPicking(true)))} />;
 
   return (
     <div className="grid h-full lg:grid-cols-[minmax(0,1fr)_400px]">
@@ -262,7 +286,7 @@ export function PosPage() {
       <ClientPicker open={picking} current={cart.client} onOpenChange={(o) => { setPicking(o); if (!o) setPendingLayaway(false); }} onPick={(c) => { dispatch({ type: "setClient", client: c }); if (c && pendingLayaway) setTimeout(() => setLaying(true), 50); }} />
       <NewLayawaySheet open={laying} cart={cart} onClose={() => setLaying(false)} onDone={() => { setLaying(false); newSale(); }} />
       <ScanSheet open={scanning} onOpenChange={setScanning} onCode={(c) => addByCode(c, true)} onPick={(p, v) => { addVariant(p, v); toast(`${p.name} agregado.`, "ok"); }} />
-      <PaymentSheet open={paying} total={t.total} creditCents={cart.client?.creditCents ?? 0} onClose={() => setPaying(false)} onConfirm={confirm} onNewSale={newSale} />
+      <PaymentSheet open={paying} total={t.total} creditCents={cart.client?.creditCents ?? 0} points={cart.client && settings ? { balance: cart.client.points, value: settings.point_value_cents, min: settings.points_min_redeem } : undefined} onClose={() => setPaying(false)} onConfirm={confirm} onNewSale={newSale} />
       <Modal open={!!lowAsk} onOpenChange={(o) => { if (!o) { lowAsk?.resolve(false); setLowAsk(null); } }} title="Quedan pocas piezas">
         <p className="mb-5 text-muted">
           Sin señal no se puede revisar si otro dispositivo ya vendió <strong className="text-ink">{lowAsk?.names.join(", ")}</strong>. Si la pieza está en tu mano, registra la venta; se avisará al administrador si el stock no alcanza.

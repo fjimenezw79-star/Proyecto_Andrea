@@ -11,7 +11,9 @@
   const byId = new Map(P.map((p) => [p.id, p]));
   const vById = new Map(P.flatMap((p) => p.variants.map((v) => [v.id, { p, v }])));
   const norm = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const priceText = (p) => (p.price === p.priceMax ? money(p.price) : "Desde " + money(p.price));
+  const priceText = (p) => (p.price === p.priceMax ? money(p.price) : "Desde " + money(p.price)) + (p.was ? ", antes " + money(p.was) : "") + (p.promo ? ", " + p.promo : "");
+  // precio con promoción: el de antes tachado
+  const priceHtml = (p) => (p.was ? '<s class="was">' + money(p.was) + "</s> " : "") + esc(p.price === p.priceMax ? money(p.price) : "Desde " + money(p.price));
   const absUrl = (path) => new URL(path, location.href).href;
   let dept = "Todo", q = "", cur = null, curV = null, qty = 1, photo = 0;
 
@@ -39,7 +41,7 @@
     stage.querySelectorAll("img").forEach((im) => im.classList.toggle("on", +im.dataset.i === i));
     $("#stage-dots").querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === i));
     const p = feat[i];
-    $("#stage-cap").innerHTML = "<b>" + esc(p.name) + "</b>" + esc(p.dept) + ", " + priceText(p);
+    $("#stage-cap").innerHTML = "<b>" + esc(p.name) + "</b>" + esc(p.dept) + ", " + priceHtml(p);
   }
   showStage(0);
   if (!reduce && feat.length > 1) setInterval(() => { si = (si + 1) % feat.length; showStage(si); }, 3800);
@@ -81,7 +83,7 @@
       b.style.animationDelay = Math.min(i, 12) * 0.04 + "s";
       b.setAttribute("aria-label", p.name + ", " + priceText(p) + (p.stock <= 0 ? ", agotado" : ""));
       if (p.stock <= 0) b.setAttribute("aria-disabled", "true");
-      b.innerHTML = '<div class="ph">' + stockBadge(p) + img(p) + '</div><div class="row"><h3>' + esc(p.name) + '<span class="sub">' + esc(p.cat) + '</span></h3><span class="price">' + priceText(p) + "</span></div>";
+      b.innerHTML = '<div class="ph">' + stockBadge(p) + (p.promo ? '<span class="promo">' + esc(p.promo) + "</span>" : "") + img(p) + '</div><div class="row"><h3>' + esc(p.name) + '<span class="sub">' + esc(p.cat) + '</span></h3><span class="price">' + priceHtml(p) + "</span></div>";
       b.onclick = () => open(p.id);
       g.appendChild(b);
     });
@@ -172,7 +174,7 @@
     curV = v;
     qty = 1;
     $("#q-val").textContent = qty;
-    $("#sh-price").textContent = money(v.price);
+    $("#sh-price").innerHTML = (v.was ? '<s class="was">' + money(v.was) + "</s> " : "") + money(v.price) + (cur && cur.promo ? ' <span class="promo-tag">' + esc(cur.promo) + "</span>" : "");
     const left = $("#sh-left");
     left.textContent = v.stock <= 0 ? "Agotado por ahora" : v.stock <= 2 ? "¡Quedan " + v.stock + "!" : v.stock + " disponibles";
     left.className = "left" + (v.stock <= 2 ? " low" : "");

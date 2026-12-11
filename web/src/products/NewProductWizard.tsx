@@ -11,6 +11,7 @@ import { Button } from "../ui/Button";
 import { Field } from "../ui/Input";
 import { useToast } from "../ui/Toast";
 import { CameraCapture } from "./CameraCapture";
+import { PhotoStart, type AiProduct } from "./PhotoStart";
 import { prepareInBackground } from "../vision/prepare";
 
 const STEPS = ["Datos", "Precio", "Fotos", "Revisar"];
@@ -38,6 +39,7 @@ export function NewProductWizard() {
   const [photos, setPhotos] = useState<Blob[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [aiFilled, setAiFilled] = useState<Set<string>>(new Set());
   const categories = useQuery({ queryKey: ["categories"], queryFn: () => api<{ categories: Category[] }>("/api/categories") });
   const flat = flatten(categories.data?.categories ?? []);
   const urls = useMemo(() => photos.map((p) => URL.createObjectURL(p)), [photos]);
@@ -69,6 +71,22 @@ export function NewProductWizard() {
     const e = validate(step);
     setErrors(e);
     if (Object.keys(e).length === 0) setStep((s) => s + 1);
+  }
+
+  // lo que llenó la IA se marca hasta que el dueño lo edita
+  const edited = (k: string) => setAiFilled((s) => { if (!s.has(k)) return s; const n = new Set(s); n.delete(k); return n; });
+  const aiHint = (k: string) => (aiFilled.has(k) ? "✦ Lo llenó la IA. Revísalo." : undefined);
+  const pesos = (c: number) => (c / 100).toFixed(2).replace(/\.00$/, "");
+
+  function applyAi(r: AiProduct) {
+    const got = new Set<string>();
+    if (r.name) { setName(r.name); got.add("name"); }
+    if (r.category_id) { setCategoryId(String(r.category_id)); got.add("category"); }
+    const extra = Object.entries(r.attrs).map(([k, v]) => `${k}: ${v}.`).join(" ");
+    const desc = [r.description, extra].filter(Boolean).join("\n");
+    if (desc) { setDescription(desc); got.add("description"); }
+    if (r.price_cents && !hasVariants) { setPrice(pesos(r.price_cents)); got.add("price"); }
+    setAiFilled(got);
   }
 
   async function addPhotos(files: Blob[]) {
@@ -127,20 +145,29 @@ export function NewProductWizard() {
         <motion.div key={step} initial={reduce ? false : { opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={reduce ? undefined : { opacity: 0, x: -24 }} transition={{ duration: 0.28 }} className="mt-8 grid gap-5">
           {step === 0 && (
             <>
-              <Field label="Nombre del producto" value={name} onChange={(e) => setName(e.target.value)} error={errors.name} autoFocus maxLength={120} />
+              <PhotoStart
+                categoryName={(id) => flat.find((c) => c.id === id)?.name}
+                onPhoto={(b) => setPhotos((ps) => [b, ...ps].slice(0, 8))}
+                onCategory={(id) => { setCategoryId(String(id)); edited("category"); }}
+                onPrice={(c) => { setHasVariants(false); setPrice(pesos(c)); edited("price"); }}
+                onAi={applyAi}
+              />
+              <Field label="Nombre del producto" value={name} onChange={(e) => { setName(e.target.value); edited("name"); }} error={errors.name} hint={aiHint("name")} autoFocus maxLength={120} />
               <div className="grid gap-1.5">
                 <label htmlFor="np-cat" className="text-sm font-semibold">Categoría</label>
-                <select id="np-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-invalid={errors.category ? true : undefined} className={`min-h-11 rounded-xl border bg-paper px-3 ${errors.category ? "border-danger" : "border-line"}`}>
+                <select id="np-cat" value={categoryId} onChange={(e) => { setCategoryId(e.target.value); edited("category"); }} aria-invalid={errors.category ? true : undefined} className={`min-h-11 rounded-xl border bg-paper px-3 ${errors.category ? "border-danger" : "border-line"}`}>
                   <option value="">Elige…</option>
                   {flat.map((c) => (
                     <option key={c.id} value={c.id}>{c.depth ? `${"· ".repeat(c.depth)}${c.name}` : c.name}</option>
                   ))}
                 </select>
                 {errors.category && <p className="text-sm text-danger">{errors.category}</p>}
+                {aiHint("category") && <p className="text-sm text-muted">{aiHint("category")}</p>}
               </div>
               <div className="grid gap-1.5">
                 <label htmlFor="np-desc" className="text-sm font-semibold">Descripción (opcional)</label>
-                <textarea id="np-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className="rounded-xl border border-line bg-paper px-3.5 py-2.5" placeholder="Medidas, material, para qué edad…" />
+                <textarea id="np-desc" value={description} onChange={(e) => { setDescription(e.target.value); edited("description"); }} rows={3} className="rounded-xl border border-line bg-paper px-3.5 py-2.5" placeholder="Medidas, material, para qué edad…" />
+                {aiHint("description") && <p className="text-sm text-muted">{aiHint("description")}</p>}
               </div>
             </>
           )}
@@ -154,7 +181,7 @@ export function NewProductWizard() {
               </label>
               {!hasVariants ? (
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Precio de venta" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} error={errors.price} placeholder="350.00" />
+                  <Field label="Precio de venta" inputMode="decimal" value={price} onChange={(e) => { setPrice(e.target.value); edited("price"); }} error={errors.price} hint={aiHint("price")} placeholder="350.00" />
                   <Field label="Costo" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} error={errors.cost} hint="Opcional. Solo lo ve el administrador." />
                   <Field label="Código de fábrica (opcional)" value={barcode} onChange={(e) => setBarcode(e.target.value)} className="sm:col-span-2" hint="Si la etiqueta trae código de barras, escanéalo aquí. Si no, el sistema le da uno MA." />
                 </div>

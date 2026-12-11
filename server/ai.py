@@ -130,3 +130,108 @@ def ask(app, query_jpeg: bytes, products: list) -> tuple[int | None, str, int, i
     if not 1 <= n <= len(products):
         return None, reason or "Ninguno de los candidatos coincide.", tin, tout
     return n - 1, reason, tin, tout
+
+
+# ---------- Alta de producto con foto: "✦ Llenar con IA" (etapa 8) ----------
+
+PRODUCT_SYSTEM = (
+    "Eres el asistente de una tienda en México que vende mochilas, termos, cobijas, relojes, útiles y ropa. "
+    "El dueño tomó una foto de un artículo nuevo para darlo de alta. Escribe un nombre corto y claro para la "
+    "etiqueta (como lo buscaría una clienta: tipo de artículo, personaje o diseño y color), una descripción de "
+    "una o dos frases para la tienda en línea, elige la categoría de la lista (o null si ninguna aplica), "
+    "sugiere un precio en centavos de peso parecido al de los productos similares (o null si no puedes "
+    "estimarlo) y hasta 3 características visibles (por ejemplo Color, Personaje, Tamaño). Todo en español."
+)
+
+PRODUCT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "name": {"type": "string"},
+        "category_id": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+        "description": {"type": "string"},
+        "price_cents": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+        "attrs": {"type": "array", "items": {
+            "type": "object", "properties": {"key": {"type": "string"}, "value": {"type": "string"}},
+            "required": ["key", "value"], "additionalProperties": False}},
+    },
+    "required": ["name", "category_id", "description", "price_cents", "attrs"],
+    "additionalProperties": False,
+}
+
+MAX_SIMILAR = 5
+
+
+def _money(cents: int) -> str:
+    return f"${cents / 100:,.2f}".replace(".00", "")
+
+
+def build_product_request(model: str, query_jpeg: bytes, categories: list[tuple[int, str]], similar: list,
+                          upload_dir: Path) -> dict:
+    cats = "\n".join(f"{i}: {name}" for i, name in categories) or "(sin categorías)"
+    content: list[dict] = [{"type": "text", "text": f"Categorías (id: nombre):\n{cats}"}]
+    if similar:
+        content.append({"type": "text", "text": "Productos parecidos que ya vendemos, para tomar de referencia el precio:"})
+        for p in similar:
+            prices = sorted({v.price_cents for v in p.variants if v.active})
+            price = _money(prices[0]) if prices else "sin precio"
+            content.append({"type": "text", "text": f"- {p.name} · {price}{_variants_text(p)}"})
+            photo = p.photos[0] if p.photos else None
+            path = Path(upload_dir) / photo.thumb_filename if photo else None
+            if path and path.is_file():
+                content.append({"type": "image", "source": {"type": "base64", "media_type": "image/webp",
+                                                            "data": base64.b64encode(path.read_bytes()).decode()}})
+    content.append({"type": "text", "text": "Foto del artículo nuevo:"})
+    content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
+                                                "data": base64.b64encode(query_jpeg).decode()}})
+    req = {
+        "model": model,
+        "max_tokens": 4000,
+        "system": PRODUCT_SYSTEM,
+        "messages": [{"role": "user", "content": content}],
+        "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": PRODUCT_SCHEMA}},
+    }
+    if model in FALLBACK_MODELS:
+        req["betas"] = ["server-side-fallback-2026-07-01"]
+        req["fallbacks"] = "default"
+    return req
+
+
+def sanitize_product(data, category_ids: set[int]) -> dict:
+    """Recorta lo que propone la IA: nunca se confía en su salida tal cual."""
+    data = data if isinstance(data, dict) else {}
+    name = " ".join(str(data.get("name") or "").split())[:120]
+    desc = str(data.get("description") or "").strip()[:400]
+    cat = data.get("category_id")
+    cat = cat if isinstance(cat, int) and not isinstance(cat, bool) and cat in category_ids else None
+    price = data.get("price_cents")
+    price = price if isinstance(price, int) and not isinstance(price, bool) and 1 <= price <= 10_000_000 else None
+    raw = data.get("attrs")
+    pairs = ([(a.get("key"), a.get("value")) for a in raw if isinstance(a, dict)] if isinstance(raw, list)
+             else list(raw.items()) if isinstance(raw, dict) else [])
+    attrs: dict[str, str] = {}
+    for k, v in pairs:
+        k, v = str(k or "").strip()[:40], str(v or "").strip()[:40]
+        if k and v and len(attrs) < 3:
+            attrs[k] = v
+    return {"name": name, "category_id": cat, "description": desc, "price_cents": price, "attrs": attrs}
+
+
+def ask_product(app, query_jpeg: bytes, categories: list[tuple[int, str]], similar: list) -> tuple[dict | None, int, int]:
+    """Devuelve (propuesta sin limpiar o None si la IA declinó, tokens de entrada, tokens de salida)."""
+    import anthropic
+
+    req = build_product_request(app.config["ANTHROPIC_MODEL"], query_jpeg, categories, similar, app.config["UPLOAD_DIR"])
+    try:
+        resp = make_client(app).beta.messages.create(**req)
+    except (anthropic.APIError, AiUnavailable) as e:
+        app.logger.warning("La IA no respondió: %s", e)
+        raise AiUnavailable(str(e)) from None
+    usage = getattr(resp, "usage", None)
+    tin, tout = int(getattr(usage, "input_tokens", 0) or 0), int(getattr(usage, "output_tokens", 0) or 0)
+    if resp.stop_reason == "refusal":
+        return None, tin, tout
+    text = next((b.text for b in resp.content if getattr(b, "type", "") == "text"), "")
+    try:
+        return json.loads(text), tin, tout
+    except ValueError:
+        return None, tin, tout

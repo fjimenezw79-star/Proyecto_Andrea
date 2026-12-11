@@ -1,0 +1,600 @@
+[
+ {
+  "name": "porcentaje por departamento",
+  "day": "2026-08-03",
+  "promos": [
+   {
+    "id": 1,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 15,
+    "scope": "category",
+    "category_id": 10,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 1
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": 1,
+    "promo_discount_cents": 5835
+   }
+  ]
+ },
+ {
+  "name": "porcentaje con cantidad 3",
+  "day": "2026-08-03",
+  "promos": [
+   {
+    "id": 1,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 15,
+    "scope": "category",
+    "category_id": 10,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 3
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": 1,
+    "promo_discount_cents": 17505
+   }
+  ]
+ },
+ {
+  "name": "otro departamento no aplica",
+  "day": "2026-08-03",
+  "promos": [
+   {
+    "id": 1,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 15,
+    "scope": "category",
+    "category_id": 10,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 11,
+    "price_cents": 38900,
+    "qty": 1
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": null,
+    "promo_discount_cents": 0
+   }
+  ]
+ },
+ {
+  "name": "2x1 con 1 pieza",
+  "day": "2026-08-03",
+  "promos": [
+   {
+    "id": 2,
+    "name": "Regreso a clases",
+    "kind": "two_for_one",
+    "percent": null,
+    "scope": "product",
+    "category_id": null,
+    "product_id": 100,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 1
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": null,
+    "promo_discount_cents": 0
+   }
+  ]
+ },
+ {
+  "name": "2x1 con 2 piezas",
+  "day": "2026-08-03",
+  "promos": [
+   {
+    "id": 2,
+    "name": "Regreso a clases",
+    "kind": "two_for_one",
+    "percent": null,
+    "scope": "product",
+    "category_id": null,
+    "product_id": 100,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 2
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": 2,
+    "promo_discount_cents": 38900
+   }
+  ]
+ },
+ {
+  "name": "2x1 con 3 piezas",
+  "day": "2026-08-03",
+  "promos": [
+   {
+    "id": 2,
+    "name": "Regreso a clases",
+    "kind": "two_for_one",
+    "percent": null,
+    "scope": "product",
+    "category_id": null,
+    "product_id": 100,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 3
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": 2,
+    "promo_discount_cents": 38900
+   }
+  ]
+ },
+ {
+  "name": "gana la que da más descuento",
+  "day": "2026-08-03",
+  "promos": [
+   {
+    "id": 1,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 15,
+    "scope": "category",
+    "category_id": 10,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   },
+   {
+    "id": 2,
+    "name": "Regreso a clases",
+    "kind": "two_for_one",
+    "percent": null,
+    "scope": "all",
+    "category_id": null,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 2
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": 2,
+    "promo_discount_cents": 38900
+   }
+  ]
+ },
+ {
+  "name": "empate gana id menor",
+  "day": "2026-08-03",
+  "promos": [
+   {
+    "id": 5,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 20,
+    "scope": "category",
+    "category_id": 10,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   },
+   {
+    "id": 3,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 20,
+    "scope": "all",
+    "category_id": null,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 1
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": 3,
+    "promo_discount_cents": 7780
+   }
+  ]
+ },
+ {
+  "name": "antes de la fecha",
+  "day": "2026-07-31",
+  "promos": [
+   {
+    "id": 1,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 15,
+    "scope": "category",
+    "category_id": 10,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 1
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": null,
+    "promo_discount_cents": 0
+   }
+  ]
+ },
+ {
+  "name": "último día incluido",
+  "day": "2026-08-31",
+  "promos": [
+   {
+    "id": 1,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 15,
+    "scope": "category",
+    "category_id": 10,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 1
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": 1,
+    "promo_discount_cents": 5835
+   }
+  ]
+ },
+ {
+  "name": "después de la fecha",
+  "day": "2026-09-01",
+  "promos": [
+   {
+    "id": 1,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 15,
+    "scope": "category",
+    "category_id": 10,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 1
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": null,
+    "promo_discount_cents": 0
+   }
+  ]
+ },
+ {
+  "name": "día de la semana excluido (sábado)",
+  "day": "2026-08-01",
+  "promos": [
+   {
+    "id": 1,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 15,
+    "scope": "category",
+    "category_id": 10,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 31,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 1
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": null,
+    "promo_discount_cents": 0
+   }
+  ]
+ },
+ {
+  "name": "día de la semana incluido (lunes)",
+  "day": "2026-08-03",
+  "promos": [
+   {
+    "id": 1,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 15,
+    "scope": "category",
+    "category_id": 10,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 1,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 1
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": 1,
+    "promo_discount_cents": 5835
+   }
+  ]
+ },
+ {
+  "name": "promoción apagada",
+  "day": "2026-08-03",
+  "promos": [
+   {
+    "id": 1,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 15,
+    "scope": "category",
+    "category_id": 10,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": false
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 1
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": null,
+    "promo_discount_cents": 0
+   }
+  ]
+ },
+ {
+  "name": "redondeo hacia abajo",
+  "day": "2026-08-03",
+  "promos": [
+   {
+    "id": 1,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 33,
+    "scope": "category",
+    "category_id": 10,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 999,
+    "qty": 1
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": 1,
+    "promo_discount_cents": 329
+   }
+  ]
+ },
+ {
+  "name": "varios renglones",
+  "day": "2026-08-03",
+  "promos": [
+   {
+    "id": 1,
+    "name": "Regreso a clases",
+    "kind": "percent",
+    "percent": 15,
+    "scope": "category",
+    "category_id": 10,
+    "product_id": null,
+    "starts_on": "2026-08-01",
+    "ends_on": "2026-08-31",
+    "weekdays": 127,
+    "active": true
+   }
+  ],
+  "lines": [
+   {
+    "key": "a",
+    "product_id": 100,
+    "category_id": 10,
+    "price_cents": 38900,
+    "qty": 1
+   },
+   {
+    "key": "b",
+    "product_id": 200,
+    "category_id": 12,
+    "price_cents": 9500,
+    "qty": 2
+   }
+  ],
+  "expect": [
+   {
+    "key": "a",
+    "promotion_id": 1,
+    "promo_discount_cents": 5835
+   },
+   {
+    "key": "b",
+    "promotion_id": null,
+    "promo_discount_cents": 0
+   }
+  ]
+ }
+]

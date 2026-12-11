@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { api } from "../lib/api";
+import type { ApiPromo } from "../lib/promos";
 import type { Category, Product } from "../lib/types";
 import { adjustCatalogStock, saveCatalog } from "./cache";
 import { pending } from "./queue";
@@ -20,8 +21,8 @@ export function useCatalogSync(userId: number | null) {
       if (busy || !navigator.onLine) return;
       busy = true;
       try {
-        const d = await api<{ version: number; products: Product[]; categories: Category[] }>("/api/catalog/snapshot");
-        await saveCatalog({ version: d.version, products: d.products, categories: d.categories });
+        const d = await api<{ version: number; products: Product[]; categories: Category[]; promotions?: ApiPromo[] }>("/api/catalog/snapshot");
+        await saveCatalog({ version: d.version, products: d.products, categories: d.categories, promotions: d.promotions ?? [] });
         // lo que este dispositivo vendió o apartó y aún no se envía sigue descontado
         const delta: Record<number, number> = {};
         for (const i of await pending(userId!)) {

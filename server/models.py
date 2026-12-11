@@ -124,6 +124,11 @@ class Client(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     notes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    birth_day: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    birth_month: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    birth_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    marketing_ok: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_birthday_greet: Mapped[int | None] = mapped_column(Integer, nullable=True)
     __table_args__ = (CheckConstraint("credit_cents >= 0 AND points >= 0", name="ck_clients_balance"),)
 
 
@@ -146,6 +151,9 @@ class Sale(Base):
     layaway_id: Mapped[str | None] = mapped_column(String(40), ForeignKey("layaways.id"), nullable=True)
     cancel_cash_session_id: Mapped[int | None] = mapped_column(ForeignKey("cash_sessions.id"), nullable=True)
     shipping_cents: Mapped[int] = mapped_column(Integer, default=0)
+    points_redeemed: Mapped[int] = mapped_column(Integer, default=0)
+    points_discount_cents: Mapped[int] = mapped_column(Integer, default=0)
+    points_value_cents: Mapped[int] = mapped_column(Integer, default=0)
     items: Mapped[list[SaleItem]] = relationship(back_populates="sale", order_by="SaleItem.id")
     payments: Mapped[list[SalePayment]] = relationship(back_populates="sale", order_by="SalePayment.id")
     __table_args__ = (CheckConstraint("status IN ('paid','cancelled')", name="ck_sales_status"),
@@ -161,6 +169,8 @@ class SaleItem(Base):
     unit_price_cents: Mapped[int] = mapped_column(Integer)
     unit_cost_cents: Mapped[int] = mapped_column(Integer)
     discount_cents: Mapped[int] = mapped_column(Integer, default=0)
+    promotion_id: Mapped[int | None] = mapped_column(ForeignKey("promotions.id"), nullable=True)
+    promo_discount_cents: Mapped[int] = mapped_column(Integer, default=0)
     sale: Mapped[Sale] = relationship(back_populates="items")
     variant: Mapped[Variant] = relationship()
 
@@ -373,3 +383,24 @@ class OnlineOrder(Base):
     __table_args__ = (CheckConstraint("status IN ('pending','confirmed','paid','rejected')", name="ck_online_status"),
                       CheckConstraint("delivery IN ('pickup','shipping')", name="ck_online_delivery"),
                       CheckConstraint("shipping_cents >= 0 AND subtotal_cents >= 0", name="ck_online_money"))
+
+
+class Promotion(Base):
+    """Promoción automática por fechas: % de descuento o 2x1, para toda la tienda, un departamento o un producto."""
+    __tablename__ = "promotions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    kind: Mapped[str] = mapped_column(String(12))
+    percent: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    scope: Mapped[str] = mapped_column(String(10), default="all")
+    category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"), nullable=True)
+    product_id: Mapped[int | None] = mapped_column(ForeignKey("products.id"), nullable=True)
+    starts_on: Mapped[date] = mapped_column(Date)
+    ends_on: Mapped[date] = mapped_column(Date)
+    weekdays: Mapped[int] = mapped_column(Integer, default=127)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    no_returns: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    __table_args__ = (CheckConstraint("kind IN ('percent','two_for_one')", name="ck_promo_kind"),
+                      CheckConstraint("scope IN ('all','category','product')", name="ck_promo_scope"),
+                      CheckConstraint("ends_on >= starts_on", name="ck_promo_dates"))

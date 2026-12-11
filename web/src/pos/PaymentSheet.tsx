@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { CheckCircle2, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { validatePayments, type Payment } from "../lib/cart";
+import { maxRedeem } from "../lib/loyalty";
 import { formatMoney, parsePesos } from "../lib/money";
 import { Button } from "../ui/Button";
 import type { TicketData } from "../lib/ticket";
@@ -22,16 +23,25 @@ export type SaleResult = { folio: number | string; total_cents: number; change_c
 type MixedRow = { method: Payment["method"]; amount: string; received: string };
 
 export function PaymentSheet({
-  open, total, onClose, onConfirm, onNewSale, creditCents = 0,
+  open, total: due, onClose, onConfirm, onNewSale, creditCents = 0, points,
 }: {
   open: boolean;
   total: number;
   creditCents?: number;
+  /** Saldo de puntos del cliente y reglas de canje; sin cliente no se muestra "Usar puntos". */
+  points?: { balance: number; value: number; min: number };
   onClose: () => void;
-  onConfirm: (payments: Payment[]) => Promise<SaleResult>;
+  onConfirm: (payments: Payment[], pointsRedeemed: number) => Promise<SaleResult>;
   onNewSale: () => void;
 }) {
   const reduce = useReducedMotion();
+  const canRedeem = points ? maxRedeem({ balance: points.balance, value: points.value, min: points.min, due }) : 0;
+  const [usePts, setUsePts] = useState(false);
+  const [ptsText, setPtsText] = useState("");
+  const ptsWanted = usePts ? Math.min(canRedeem, Number(ptsText.replace(/\D/g, "") || 0)) : 0;
+  const ptsBelowMin = usePts && points !== undefined && ptsWanted > 0 && ptsWanted < points.min;
+  const redeem = ptsBelowMin ? 0 : ptsWanted;
+  const total = due - redeem * (points?.value ?? 0);
   const [mode, setMode] = useState<Mode>("cash");
   const [received, setReceived] = useState("");
   const [rows, setRows] = useState<MixedRow[]>([]);
@@ -39,6 +49,14 @@ export function PaymentSheet({
   const [done, setDone] = useState<SaleResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sending = useRef(false);
+
+  useEffect(() => {
+    if (open) {
+      setUsePts(false);
+      setPtsText(String(canRedeem));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   useEffect(() => {
     if (open) {
@@ -77,7 +95,7 @@ export function PaymentSheet({
     setBusy(true);
     setError(null);
     try {
-      setDone(await onConfirm(payments));
+      setDone(await onConfirm(payments, redeem));
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo registrar la venta.");
       sending.current = false;
@@ -128,6 +146,23 @@ export function PaymentSheet({
                   <X className="size-5" aria-hidden />
                 </Dialog.Close>
               </div>
+              {canRedeem > 0 && points && (
+                <div className="grid gap-2 rounded-2xl border border-ok/40 bg-ok/10 px-4 py-3">
+                  <label className="flex items-center gap-3 font-semibold">
+                    <input type="checkbox" checked={usePts} onChange={(e) => setUsePts(e.target.checked)} className="size-5" />
+                    Usar puntos <span className="font-normal text-muted">· tiene {points.balance.toLocaleString("es-MX")}</span>
+                  </label>
+                  {usePts && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label htmlFor="pay-points" className="text-sm font-semibold">Puntos a usar</label>
+                      <input id="pay-points" inputMode="numeric" value={ptsText} onChange={(e) => setPtsText(e.target.value.replace(/\D/g, ""))} className="tnum min-h-11 w-28 rounded-xl border border-line bg-paper px-3 text-center" />
+                      <span className="tnum text-sm font-semibold text-ok">−{formatMoney(redeem * points.value)}</span>
+                      {ptsBelowMin && <span className="text-sm text-danger">Desde {points.min} puntos.</span>}
+                      {Number(ptsText || 0) > canRedeem && <span className="text-sm text-muted">Máximo {canRedeem}.</span>}
+                    </div>
+                  )}
+                </div>
+              )}
               {total > 0 && (
                 <div role="tablist" aria-label="Forma de pago" className={`grid gap-1 rounded-full bg-surface p-1 ${creditCents >= total ? "grid-cols-5" : "grid-cols-4"}`}>
                   {[...MODES.slice(0, 3), ...(creditCents >= total ? [{ id: "credit" as Mode, label: "Saldo" }] : []), MODES[3]].map((m) => (

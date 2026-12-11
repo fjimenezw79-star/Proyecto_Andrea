@@ -7,6 +7,7 @@ import { formatMoney } from "../lib/money";
 import type { Client } from "../lib/opTypes";
 import { Button } from "../ui/Button";
 import { ClientPicker } from "./ClientPicker";
+import { BirthdaysCard } from "../admin/BirthdaysCard";
 
 export function ClientsPage() {
   const navigate = useNavigate();
@@ -21,6 +22,7 @@ export function ClientsPage() {
         <h1 className="font-serif text-5xl leading-none md:text-6xl">Clientes</h1>
         <Button onClick={() => setAdding(true)}><UserPlus className="size-5" aria-hidden /> Nuevo cliente</Button>
       </div>
+      <BirthdaysCard className="mb-6 max-w-2xl" />
       <label className="relative mb-6 block max-w-md">
         <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
         <input type="search" aria-label="Buscar cliente" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre o teléfono" className="min-h-12 w-full rounded-full border border-line bg-paper pl-12 pr-4" />

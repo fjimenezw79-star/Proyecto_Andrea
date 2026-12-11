@@ -15,6 +15,11 @@ def _missing(e):
     return fail(e.message, 404)
 
 
+@bp.errorhandler(returns.NoReturns)
+def _no_returns(e):
+    return fail(e.message, 403, code="no_returns")
+
+
 @bp.errorhandler(sales.NotAllowed)
 def _forbidden(e):
     return fail(e.message, 403)

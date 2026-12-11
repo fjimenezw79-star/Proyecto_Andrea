@@ -17,6 +17,11 @@ def _not_allowed(e):
     return fail(e.message, 403)
 
 
+@bp.errorhandler(sales.PromosChanged)
+def _promos_changed(e):
+    return fail(e.message, 409, code="promos_changed", lines=e.lines)
+
+
 @bp.errorhandler(sales.NotFound)
 def _missing(e):
     return fail(e.message, 404)

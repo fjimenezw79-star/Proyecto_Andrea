@@ -15,7 +15,7 @@ import { Button } from "../ui/Button";
 import { Modal } from "../ui/Dialog";
 import { Field } from "../ui/Input";
 
-export const toCartClient = (c: Client): CartClient => ({ id: c.id, name: c.name, points: c.points, creditCents: c.credit_cents, phone: c.phone });
+export const toCartClient = (c: Client): CartClient => ({ id: c.id, name: c.name, points: c.points, creditCents: c.credit_cents, phone: c.phone, ...(c.level ? { level: c.level } : {}) });
 
 export function ClientPicker({ open, onOpenChange, onPick, current }: { open: boolean; onOpenChange: (o: boolean) => void; onPick: (c: CartClient | null) => void; current?: CartClient }) {
   const [q, setQ] = useState("");

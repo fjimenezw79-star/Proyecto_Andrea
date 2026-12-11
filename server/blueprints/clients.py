@@ -21,6 +21,21 @@ def search():
     return ok(clients=[clients.client_dict(c) for c in clients.search(request.args.get("q", ""))])
 
 
+@bp.get("/birthdays")
+@login_required
+def birthdays():
+    from datetime import date
+    return ok(**clients.birthdays(date.today()))
+
+
+@bp.post("/<client_id>/greeted")
+@login_required
+def greeted(client_id: str):
+    from datetime import date
+    c = clients.mark_greeted(client_id, date.today().year)
+    return ok("Felicitación registrada.", client={"id": c.id, "name": c.name})
+
+
 @bp.post("")
 @login_required
 def create():

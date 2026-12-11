@@ -1,4 +1,4 @@
-import { BarChart3, Boxes, Globe, History, CalendarClock, FolderTree, LayoutDashboard, PackagePlus, QrCode, Receipt, Settings, ShoppingBag, Tags, UserCog, Users, Wallet, WalletCards, type LucideIcon } from "lucide-react";
+import { BadgePercent, BarChart3, Boxes, Globe, History, CalendarClock, FolderTree, LayoutDashboard, PackagePlus, QrCode, Receipt, Settings, ShoppingBag, Tags, UserCog, Users, Wallet, WalletCards, type LucideIcon } from "lucide-react";
 
 export type NavItem = { to: string; label: string; short?: string; icon: LucideIcon; admin?: boolean; keywords?: string };
 
@@ -13,6 +13,7 @@ const ALL: NavItem[] = [
   { to: "/pedidos", label: "Pedidos en línea", short: "Pedidos", icon: Globe, admin: true, keywords: "tienda en línea whatsapp marketplace" },
   { to: "/panel", label: "Panel", icon: LayoutDashboard, admin: true, keywords: "inicio resumen alertas" },
   { to: "/reportes", label: "Reportes", icon: BarChart3, admin: true, keywords: "utilidad excel csv más vendidos" },
+  { to: "/promociones", label: "Promociones", icon: BadgePercent, admin: true, keywords: "descuento 2x1 oferta temporada" },
   { to: "/gastos", label: "Gastos", icon: WalletCards, admin: true, keywords: "renta luz sueldos" },
   { to: "/productos/nuevo", label: "Nuevo producto", icon: PackagePlus, admin: true, keywords: "alta agregar fotos" },
   { to: "/categorias", label: "Categorías", icon: FolderTree, admin: true, keywords: "departamentos" },
