@@ -190,3 +190,47 @@ def detail(client_id: str) -> dict:
         "layaways": [{"id": l.id, "folio": l.folio, "total_cents": l.total_cents, "paid_cents": l.paid_cents,
                       "status": l.status, "deadline": l.deadline.isoformat()} for l in layaways],
     }
+
+
+def _celebration(c: Client, year: int):
+    """Fecha en que se felicita ese año: el 29 de febrero, en años no bisiestos, el 28."""
+    from datetime import date
+    day = c.birth_day
+    if c.birth_month == 2 and day == 29 and not calendar.isleap(year):
+        day = 28
+    return date(year, c.birth_month, day)
+
+
+WEEK_DAYS = 6
+
+
+def birthdays(today) -> dict:
+    """Clientes que cumplen hoy y en los próximos 6 días (solo quienes aceptan mensajes)."""
+    rows = (session.query(Client).filter(Client.active.is_(True), Client.marketing_ok.is_not(False),
+                                         Client.birth_day.is_not(None), Client.birth_month.is_not(None))
+            .order_by(Client.name).all())
+
+    def item(c: Client) -> dict:
+        return {"id": c.id, "name": c.name, "phone": c.phone, "points": c.points,
+                "greeted": c.last_birthday_greet == today.year, "birth_day": c.birth_day, "birth_month": c.birth_month}
+
+    hoy, week = [], []
+    for c in rows:
+        if _celebration(c, today.year) == today:
+            hoy.append(item(c))
+            continue
+        for k in range(1, WEEK_DAYS + 1):
+            d = today + timedelta(days=k)
+            if _celebration(c, d.year) == d:
+                week.append((k, item(c)))
+                break
+    return {"today": hoy, "week": [x for _, x in sorted(week, key=lambda t: t[0])]}
+
+
+def mark_greeted(client_id: str, year: int) -> Client:
+    get(client_id)
+    begin_write()
+    c = session.get(Client, client_id)
+    c.last_birthday_greet = year
+    session.commit()
+    return c

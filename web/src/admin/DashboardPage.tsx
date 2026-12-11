@@ -11,6 +11,7 @@ import { LineChart } from "../ui/charts/LineChart";
 import { Sparkline } from "../ui/charts/Sparkline";
 import { CountUp } from "../ui/CountUp";
 import { AlertsPanel } from "./AlertsPanel";
+import { BirthdaysCard } from "./BirthdaysCard";
 import { trend, type Trend } from "./trend";
 
 type Dash = {
@@ -96,6 +97,7 @@ export function DashboardPage() {
             <Kpi i={3} label="Promedio por día (30 días)" cents={Math.round(days.reduce((s, x) => s + x.net_cents, 0) / Math.max(1, days.length))} spark={days.map((x) => x.net_cents)} />
           </div>
           <AlertsPanel />
+          <BirthdaysCard className="mt-4" />
           <div className="mt-4 grid gap-4 lg:grid-cols-3">
             <Panel label="Ventas por día" title="Ventas por día · últimos 30 días" className="lg:col-span-2">
               <LineChart title="Ventas netas por día, últimos 30 días" points={days.map((x) => ({ label: short(x.date), value: x.net_cents }))} />
