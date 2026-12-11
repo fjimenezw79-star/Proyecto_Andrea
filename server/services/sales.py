@@ -274,6 +274,11 @@ def _promo_name(pid: int | None) -> str | None:
     return p.name if p else None
 
 
+def _promo_no_returns(pid: int | None) -> bool:
+    p = session.get(Promotion, pid) if pid else None
+    return bool(p and p.no_returns)
+
+
 def sale_dict(s: Sale, with_cost: bool) -> dict:
     items = []
     for it in s.items:
@@ -281,7 +286,7 @@ def sale_dict(s: Sale, with_cost: bool) -> dict:
              "attrs": it.variant.attrs or {}, "qty": it.qty, "unit_price_cents": it.unit_price_cents,
              "discount_cents": it.discount_cents, "promotion_id": it.promotion_id,
              "promo_discount_cents": it.promo_discount_cents or 0,
-             "promotion_name": _promo_name(it.promotion_id)}
+             "promotion_name": _promo_name(it.promotion_id), "no_returns": _promo_no_returns(it.promotion_id)}
         if with_cost:
             d["unit_cost_cents"] = it.unit_cost_cents
         items.append(d)

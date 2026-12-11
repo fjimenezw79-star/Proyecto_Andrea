@@ -8,13 +8,22 @@ from sqlalchemy import func
 
 from ..api_util import ConflictError, ValidationError, strict_int
 from ..db import begin_write, session
-from ..models import Client, Return, ReturnItem, Sale, SaleItem
+from ..models import AuditLog, Client, Promotion, Return, ReturnItem, Sale, SaleItem
 from . import payments as pay
 from .inventory import move
 from .sales import NotAllowed, NotFound, points_for
 
 ID_RE = re.compile(r"^[A-Za-z0-9-]{8,36}$")
 REFUND_METHODS = {"cash", "card", "transfer", "credit"}
+
+
+class NoReturns(NotAllowed):
+    """La pieza se vendió en una promoción "No se aceptan devoluciones" y nadie la autorizó."""
+
+
+def no_returns_promo(it: SaleItem) -> Promotion | None:
+    p = session.get(Promotion, it.promotion_id) if it.promotion_id else None
+    return p if p and p.no_returns else None
 
 
 def returned_qty(sale_item_id: int) -> int:
@@ -75,8 +84,14 @@ def create_return(sale_id: str, payload: dict, user) -> Return:
             left = it.qty - returned_qty(it.id)
             if qty > left:
                 raise ValidationError(f"Solo quedan {left} piezas por devolver de {it.variant.product.name}.", "items")
-            amount = values[it.id] * qty // it.qty
+            blocked = no_returns_promo(it)
+            if blocked and payload.get("authorize_no_return") is not True:
+                raise NoReturns(f"Esta pieza se vendió en {blocked.name} y no tiene devolución.")
+            amount = values[it.id] * qty // it.qty  # lo pagado por pieza: en 2x1 de 2, la mitad
             rows.append((it, qty, amount))
+            if blocked:
+                session.add(AuditLog(user_id=user.id, action="Autorizó devolución sin devolución", entity_id=rid,
+                                     detail=f"{it.variant.product.name} · {blocked.name}"[:300]))
             refund += amount
         ret = Return(id=rid, sale_id=sale.id, user_id=user.id, reason=reason[:500], refund_method=method,
                      refund_cents=refund, cash_session_id=pay.cash_session_for_out(method, user.id))
