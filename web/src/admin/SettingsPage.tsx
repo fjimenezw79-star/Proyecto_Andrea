@@ -34,6 +34,7 @@ export function SettingsPage() {
       qc.invalidateQueries({ queryKey: ["settings"] });
       qc.invalidateQueries({ queryKey: ["season"] });
       qc.invalidateQueries({ queryKey: ["goal"] });
+      qc.invalidateQueries({ queryKey: ["ai-status"] });
     } catch (err) {
       if (err instanceof ApiError && err.field) setErrors({ [err.field]: err.message });
       toast(err instanceof ApiError ? err.message : "No se pudo guardar.", "error");
@@ -95,6 +96,11 @@ export function SettingsPage() {
           <legend className="mb-2 font-serif text-3xl">Reconocimiento con la cámara</legend>
           <VisionSettings />
           <Field label="Consultas de IA al mes" inputMode="numeric" value={String(form.ai_monthly_limit)} onChange={(e) => set("ai_monthly_limit", e.target.value.replace(/\D/g, ""))} error={errors.ai_monthly_limit} hint="0 apaga el botón “Buscar con IA”. Cada consulta cuesta unos centavos de dólar." className="max-w-xs" />
+          <label className="flex items-center gap-3 text-sm font-semibold">
+            <input type="checkbox" className="size-5" checked={form.ai_product_fill} onChange={(e) => set("ai_product_fill", e.target.checked)} />
+            Mostrar “Llenar con IA” al dar de alta un producto con foto
+          </label>
+          <p className="-mt-2 text-sm text-muted">Apagado, la foto igual sugiere categoría y precio de los productos parecidos (gratis) y los datos se llenan a mano.</p>
         </fieldset>
         <Button type="submit" size="lg" disabled={busy} className="justify-self-start">{busy ? "Guardando…" : "Guardar configuración"}</Button>
       </form>

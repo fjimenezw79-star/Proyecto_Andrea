@@ -42,6 +42,8 @@ DEFAULT_SETTINGS = {
     "season_mode": "auto",
     "season_decor": True,
     "season_dates": DEFAULT_SEASON_DATES,
+    # Alta de producto con foto: muestra "Llenar con IA" (si hay clave de IA)
+    "ai_product_fill": True,
 }
 
 LOYALTY_SUGGESTED = {"points_per_pesos": 10, "point_value_cents": 10, "points_min_redeem": 100}

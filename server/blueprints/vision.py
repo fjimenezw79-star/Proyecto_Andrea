@@ -112,7 +112,24 @@ def _ai_status() -> dict:
         AiQuery.at >= ai.month_start(), AiQuery.status.in_(("pending", "ok")))) or 0
     has_key = bool(current_app.config.get("ANTHROPIC_API_KEY"))
     return {"enabled": has_key and used < limit, "configured": has_key, "used": used, "limit": limit,
-            "model": current_app.config.get("ANTHROPIC_MODEL")}
+            "model": current_app.config.get("ANTHROPIC_MODEL"), "product_fill": bool(get_settings()["ai_product_fill"])}
+
+
+def _reserve_ai_query():
+    """Aparta la consulta antes de llamar a la API (dos dispositivos a la vez no pasan el límite)."""
+    from flask_login import current_user
+
+    from ..models import AiQuery
+
+    begin_write()
+    st = _ai_status()
+    if st["used"] >= st["limit"]:
+        session.rollback()
+        return None
+    q = AiQuery(user_id=current_user.id, status="pending")
+    session.add(q)
+    session.commit()
+    return q.id
 
 
 @bp.get("/ai")
@@ -125,7 +142,6 @@ def ai_status():
 @login_required
 def ai_search():
     from flask import current_app
-    from flask_login import current_user
     from sqlalchemy.orm import selectinload
 
     from .. import ai
@@ -146,16 +162,9 @@ def ai_search():
         return fail("Uno de los productos ya no existe.", 400, "candidates")
     ordered = [products[i] for i in ids]
 
-    # Se aparta el lugar antes de llamar a la API: dos dispositivos a la vez no pasan el límite
-    begin_write()
-    st = _ai_status()
-    if st["used"] >= st["limit"]:
-        session.rollback()
+    qid = _reserve_ai_query()
+    if qid is None:
         return fail("Ya se usaron las consultas de IA de este mes. El administrador puede subir el límite en Configuración.", 429)
-    q = AiQuery(user_id=current_user.id, status="pending")
-    session.add(q)
-    session.commit()
-    qid = q.id
 
     try:
         idx, reason, tin, tout = ai.ask(current_app, jpeg, ordered)
@@ -170,3 +179,49 @@ def ai_search():
     row.status, row.matched_product_id, row.input_tokens, row.output_tokens = "ok", match, tin, tout
     session.commit()
     return ok(match=match, reason=reason, **{k: v for k, v in _ai_status().items() if k in ("used", "limit")})
+
+
+# ---------- Alta de producto con foto: "✦ Llenar con IA" ----------
+
+@bp.post("/ai/product")
+@admin_required
+def ai_product():
+    from flask import current_app
+    from sqlalchemy.orm import selectinload
+
+    from .. import ai
+    from ..models import AiQuery, Category
+    from .settings import get_settings
+
+    if not current_app.config.get("ANTHROPIC_API_KEY"):
+        return fail("La IA no está activada en este negocio. Puedes llenar los datos a mano.", 503)
+    if not get_settings()["ai_product_fill"]:
+        return fail("“Llenar con IA” está apagado en Configuración. Puedes llenar los datos a mano.", 403)
+    d = request.get_json(silent=True) or {}
+    jpeg = ai.clean_query_image(d.get("image"))
+    ids = d.get("similar", [])
+    if not isinstance(ids, list) or not all(isinstance(i, int) and not isinstance(i, bool) for i in ids):
+        return fail("Lista de productos parecidos no válida.", 400, "similar")
+    ids = list(dict.fromkeys(ids))[:ai.MAX_SIMILAR]
+    similar = (session.query(Product).options(selectinload(Product.photos), selectinload(Product.variants))
+               .filter(Product.id.in_(ids), Product.active.is_(True)).all()) if ids else []
+    cats = [(c.id, c.name) for c in session.query(Category).order_by(Category.name)]
+
+    qid = _reserve_ai_query()
+    if qid is None:
+        return fail("Ya se usaron las consultas de IA de este mes. Puedes llenar los datos a mano.", 429)
+    try:
+        raw, tin, tout = ai.ask_product(current_app, jpeg, cats, similar)
+    except ai.AiUnavailable:
+        begin_write()
+        session.get(AiQuery, qid).status = "error"
+        session.commit()
+        return fail("La IA no respondió. Revisa el internet o llena los datos a mano.", 502)
+    begin_write()
+    row = session.get(AiQuery, qid)
+    row.status, row.input_tokens, row.output_tokens = "ok", tin, tout
+    session.commit()
+    if raw is None:
+        return fail("La IA no pudo revisar esta foto. Llena los datos a mano.", 422)
+    out = ai.sanitize_product(raw, {i for i, _ in cats})
+    return ok(**out, **{k: v for k, v in _ai_status().items() if k in ("used", "limit")})

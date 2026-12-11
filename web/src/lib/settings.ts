@@ -30,6 +30,7 @@ export type BusinessSettings = {
   season_mode: SeasonMode;
   season_decor: boolean;
   season_dates: SeasonDates;
+  ai_product_fill: boolean;
 };
 
 export const DEFAULT_SETTINGS: BusinessSettings = {
@@ -40,6 +41,7 @@ export const DEFAULT_SETTINGS: BusinessSettings = {
   birthday_message: "¡Feliz cumpleaños, {nombre}! 🎂 En {negocio} te esperamos con un detalle. Tienes {puntos} puntos para usar en tu próxima compra.",
   goal_sales_cents: 600000, goal_pieces: 25, goal_clients: 12,
   season_mode: "auto", season_decor: true, season_dates: DEFAULT_SEASON_DATES,
+  ai_product_fill: true,
 };
 
 /** Configuración del negocio; sin señal usa la última copia guardada en el dispositivo. */
