@@ -33,11 +33,9 @@ def summary(start: date, end: date) -> dict:
     by_cat: dict[str, int] = defaultdict(int)
     top: dict[int, dict] = {}
     daily: dict[str, int] = defaultdict(int)
-    by_seller: dict[int, int] = defaultdict(int)
     by_promo: dict[int, dict] = {}
     for s in sales:
         daily[s.created_at.date().isoformat()] += s.total_cents
-        by_seller[s.user_id] += s.total_cents
         vals = line_values(s)
         for it in s.items:
             p = it.variant.product
@@ -54,9 +52,6 @@ def summary(start: date, end: date) -> dict:
                 g["discount_cents"] += it.promo_discount_cents or 0
     for r in returns:
         daily[r.created_at.date().isoformat()] -= r.refund_cents
-        sold_by = session.get(Sale, r.sale_id)
-        if sold_by:
-            by_seller[sold_by.user_id] -= r.refund_cents
         for ri in r.items:
             si = session.get(SaleItem, ri.sale_item_id)
             cost -= si.unit_cost_cents * ri.qty
@@ -90,13 +85,72 @@ def summary(start: date, end: date) -> dict:
                     "tickets": tickets, "avg_ticket_cents": sales_cents // tickets if tickets else 0},
         "by_method": by_method,
         "by_category": sorted(({"category": k, "net_cents": v} for k, v in by_cat.items() if v), key=lambda x: -x["net_cents"]),
-        "by_seller": sorted(({"name": names.get(k, "?"), "sales_cents": v} for k, v in by_seller.items()), key=lambda x: -x["sales_cents"]),
+        "by_seller": _seller_rows(sales, returns, names),
         "top_products": sorted((t for t in top.values() if t["qty"] > 0), key=lambda x: (-x["qty"], -x["amount_cents"]))[:10],
         "top_by_product": _by_product(top.values()),
         "daily": days,
         "by_promotion": sorted(({"promotion_id": k, "name": (session.get(Promotion, k).name if session.get(Promotion, k) else "?"),
                                  **{f: g[f] for f in ("pieces", "net_cents", "discount_cents")}} for k, g in by_promo.items()),
                                key=lambda x: -x["discount_cents"]),
+    }
+
+
+ONLINE = "online"
+
+
+def _seller_key(sale: Sale):
+    return ONLINE if sale.source == "online" else sale.user_id
+
+
+def _seller_rows(sales, returns, names: dict[int, str]) -> list[dict]:
+    """Una fila por vendedor; la devolución se carga a quien hizo la venta original."""
+    rows: dict = {}
+
+    def row(k):
+        return rows.setdefault(k, {"user_id": k, "name": "Tienda en línea" if k == ONLINE else names.get(k, "?"),
+                                   "sales_count": 0, "sales_cents": 0, "returns_count": 0, "returns_cents": 0,
+                                   "net_cents": 0, "pieces": 0, "avg_ticket_cents": 0})
+    for s in sales:
+        g = row(_seller_key(s))
+        g["sales_count"] += 1
+        g["sales_cents"] += s.total_cents
+        g["pieces"] += sum(it.qty for it in s.items)
+    for r in returns:
+        sold = session.get(Sale, r.sale_id)
+        if not sold:
+            continue
+        g = row(_seller_key(sold))
+        g["returns_count"] += 1
+        g["returns_cents"] += r.refund_cents
+        g["pieces"] -= sum(ri.qty for ri in r.items)
+    for g in rows.values():
+        g["net_cents"] = g["sales_cents"] - g["returns_cents"]
+        g["avg_ticket_cents"] = g["sales_cents"] // g["sales_count"] if g["sales_count"] else 0
+    return sorted(rows.values(), key=lambda x: -x["net_cents"])
+
+
+def seller_detail(key, start: date, end: date) -> dict | None:
+    """Ventas y devoluciones de un vendedor (o de la tienda en línea) en el periodo; sin costos."""
+    names = _names()
+    if key != ONLINE and key not in names:
+        return None
+    a, b = _range(start, end)
+    sales = [s for s in session.query(Sale).filter(Sale.status == "paid", Sale.created_at.between(a, b))
+             .order_by(Sale.created_at) if _seller_key(s) == key]
+    returns = [r for r in session.query(Return).filter(Return.created_at.between(a, b)).order_by(Return.created_at)
+               if (sold := session.get(Sale, r.sale_id)) and _seller_key(sold) == key]
+    rows = _seller_rows(sales, returns, names)
+    seller = rows[0] if rows else {"user_id": key, "name": "Tienda en línea" if key == ONLINE else names[key],
+                                   "sales_count": 0, "sales_cents": 0, "returns_count": 0, "returns_cents": 0,
+                                   "net_cents": 0, "pieces": 0, "avg_ticket_cents": 0}
+    return {
+        "seller": seller,
+        "sales": [{"id": s.id, "folio": s.folio, "created_at": s.created_at.isoformat(timespec="minutes"),
+                   "total_cents": s.total_cents, "pieces": sum(it.qty for it in s.items)} for s in sales],
+        "returns": [{"id": r.id, "sale_id": r.sale_id, "sale_folio": session.get(Sale, r.sale_id).folio,
+                     "created_at": r.created_at.isoformat(timespec="minutes"), "reason": r.reason,
+                     "refund_cents": r.refund_cents, "pieces": sum(ri.qty for ri in r.items),
+                     "authorized_by": names.get(r.user_id, "?")} for r in returns],
     }
 
 

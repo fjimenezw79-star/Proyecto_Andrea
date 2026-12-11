@@ -8,12 +8,13 @@ import { METHOD_LABEL } from "../lib/opTypes";
 import { BarList } from "../ui/charts/BarList";
 import { LineChart } from "../ui/charts/LineChart";
 import { CountUp } from "../ui/CountUp";
+import { SellerReport, type SellerRow } from "./SellerReport";
 
 type Report = {
   summary: { sales_cents: number; returns_cents: number; net_cents: number; cost_cents: number; gross_profit_cents: number; expenses_cents: number; net_profit_cents: number; tickets: number; avg_ticket_cents: number };
   by_method: Record<keyof typeof METHOD_LABEL, number>;
   by_category: { category: string; net_cents: number }[];
-  by_seller: { name: string; sales_cents: number }[];
+  by_seller: SellerRow[];
   by_promotion?: { promotion_id: number; name: string; pieces: number; net_cents: number; discount_cents: number }[];
   top_products: { sku: string; name: string; qty: number; amount_cents: number }[];
   daily: { date: string; net_cents: number }[];
@@ -76,8 +77,9 @@ export function ReportsPage() {
             </section>
             <section aria-labelledby="h-cat"><h2 id="h-cat" className="mb-4 font-serif text-3xl">Por categoría</h2><BarList title="Ventas netas por categoría" rows={r!.by_category.map((c) => ({ label: c.category, value: c.net_cents }))} /></section>
             <section aria-labelledby="h-method"><h2 id="h-method" className="mb-4 font-serif text-3xl">Dinero recibido</h2><BarList title="Dinero recibido por forma de pago" rows={Object.entries(r!.by_method).filter(([, v]) => v > 0).map(([k, v]) => ({ label: METHOD_LABEL[k as keyof typeof METHOD_LABEL], value: v }))} /></section>
-            <section aria-labelledby="h-seller"><h2 id="h-seller" className="mb-4 font-serif text-3xl">Por vendedor</h2><BarList title="Ventas por vendedor" rows={r!.by_seller.map((x) => ({ label: x.name, value: x.sales_cents }))} /></section>
           </div>
+          <h2 className="mb-3 mt-10 font-serif text-3xl">Por vendedor</h2>
+          <SellerReport rows={r!.by_seller} range={range} />
           <h2 className="mb-3 mt-10 font-serif text-3xl">Más vendidos</h2>
           <div tabIndex={0} className="overflow-x-auto rounded-2xl border border-line">
             <table className="w-full min-w-[520px] text-left">
