@@ -39,6 +39,7 @@ export function Ticket({ t, s }: { t: TicketData; s: BusinessSettings }) {
         </>
       )}
       {!!t.shippingCents && <p className={row}><span>Envío</span><span className="tnum">{formatMoney(t.shippingCents)}</span></p>}
+      {!!t.points?.used && <p className={row}><span>Puntos usados ({t.points.used})</span><span className="tnum">−{formatMoney(t.points.usedCents)}</span></p>}
       <p className={row} style={{ fontSize: "1.45em", fontWeight: 800 }}><span>Total</span><span className="tnum">{formatMoney(t.totalCents)}</span></p>
       {t.layaway ? (
         <>
@@ -59,6 +60,8 @@ export function Ticket({ t, s }: { t: TicketData; s: BusinessSettings }) {
         <>
           {t.payments.map((p, i) => <p key={i} className={row}><span>{p.label}</span><span className="tnum">{formatMoney(p.amountCents)}</span></p>)}
           {t.changeCents > 0 && <p className={row}><span>Cambio</span><span className="tnum">{formatMoney(t.changeCents)}</span></p>}
+          {!!t.points?.earned && <p className={row}><span>Puntos ganados</span><span className="tnum">{t.points.earned}</span></p>}
+          {t.points?.balance != null && <p className={row}><span>Tus puntos</span><span className="tnum">{t.points.balance}</span></p>}
         </>
       )}
       {t.pending && <p style={{ marginTop: "2mm" }}>Folio provisional: la venta se registró sin señal y se enviará al volver.</p>}

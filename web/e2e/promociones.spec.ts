@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login } from "./helpers";
+import { apiCall, login } from "./helpers";
 
 // Promoción solo sobre un producto que no usan las demás pruebas, y se pausa al final.
 test("promoción: el admin la crea, Vender la aplica y Reportes la muestra", async ({ page }) => {
@@ -37,6 +37,6 @@ test("promoción: el admin la crea, Vender la aplica y Reportes la muestra", asy
     await expect(page.getByTestId("by-promotion")).toContainText("$31.50");
   } finally {
     const r = await page.request.get("/api/promotions");
-    for (const p of (await r.json()).promotions) await page.request.patch(`/api/promotions/${p.id}`, { data: { active: false } });
+    for (const p of (await r.json()).promotions) expect((await apiCall(page, "PATCH", `/api/promotions/${p.id}`, { active: false })).status).toBe(200);
   }
 });

@@ -106,6 +106,10 @@ def create_return(sale_id: str, payload: dict, user) -> Return:
                           .filter(Return.sale_id == sale.id, Return.id != rid).scalar())
             before, after = sale.total_cents - already, sale.total_cents - already - refund
             c.points = max(0, c.points - (points_for(before) - points_for(max(0, after))))
+            if sale.points_redeemed and sale.total_cents > 0:  # la parte pagada con puntos regresa como puntos
+                back = (sale.points_redeemed * min(sale.total_cents, already + refund) // sale.total_cents
+                        - sale.points_redeemed * already // sale.total_cents)
+                c.points += back
             if method == "credit":
                 c.credit_cents += refund
         session.commit()

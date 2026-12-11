@@ -15,7 +15,7 @@ export type CartLine = {
   categoryId?: number | null;
 };
 
-export type CartClient = { id: string; name: string; points: number; creditCents: number; phone?: string };
+export type CartClient = { id: string; name: string; points: number; creditCents: number; phone?: string; level?: "Bronce" | "Plata" | "Oro" };
 export type Cart = { id: string; lines: CartLine[]; discountCents: number; client?: CartClient; clientId?: string; error?: string };
 
 export type CartAction =

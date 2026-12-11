@@ -6,7 +6,7 @@ import uuid
 from datetime import date, datetime
 
 from flask import current_app
-from sqlalchemy import func
+from sqlalchemy import func, update
 from sqlalchemy.exc import IntegrityError
 
 from ..api_util import ConflictError, ValidationError, strict_int
@@ -49,7 +49,42 @@ def _variant_label(v: Variant) -> str:
 
 
 def _points(total_cents: int) -> int:
-    return total_cents // (current_app.config["POINTS_PER_PESOS"] * 100)
+    from ..blueprints.settings import loyalty_settings
+    return max(0, total_cents) // (loyalty_settings()["points_per_pesos"] * 100)
+
+
+def _redeem(payload: dict, client_id: str | None, total: int, user, sale_id: str) -> tuple[int, int, int, int, str]:
+    """Canje de puntos. Devuelve (puntos canjeados, descuento por puntos, valor del punto, diferencia sin puntos, nota).
+    En vivo se rechaza si no alcanzan; una venta sin señal nunca se rechaza: se canjean los que haya y la
+    diferencia queda como descuento con nota y alerta en la bitácora."""
+    from ..blueprints.settings import loyalty_settings
+
+    n = _int(payload.get("points_redeemed") or 0, "points_redeemed", 0)
+    if not n:
+        return 0, 0, 0, 0, ""
+    if not client_id:
+        raise ValidationError("Elige al cliente para usar sus puntos.", "points_redeemed")
+    cfg = loyalty_settings()
+    value = cfg["point_value_cents"]
+    if n * value > total:
+        raise ValidationError("Los puntos valen más que lo que falta por pagar.", "points_redeemed")
+    offline = is_offline()
+    if n < cfg["points_min_redeem"] and not offline:
+        raise ValidationError(f"Se canjean desde {cfg['points_min_redeem']} puntos.", "points_redeemed")
+    res = session.execute(update(Client).where(Client.id == client_id, Client.points >= n)
+                          .values(points=Client.points - n).execution_options(synchronize_session="fetch"))
+    if res.rowcount == 1:
+        return n, n * value, value, 0, ""
+    c = session.get(Client, client_id)
+    have = c.points if c else 0
+    if not offline:
+        raise ValidationError(f"El cliente tiene {have} puntos.", "points_redeemed")
+    c.points = 0
+    missing = n - have
+    session.add(AuditLog(user_id=user.id, action="Puntos insuficientes al sincronizar", entity_id=sale_id,
+                         detail=f"{c.name if c else 'Cliente'}: se cobraron {n} puntos y tenía {have}; faltaron {missing}"[:300],
+                         offline=True, client_time=event_time()))
+    return have, have * value, value, missing * value, "Puntos insuficientes al sincronizar"
 
 
 def _next_folio() -> int:
@@ -170,13 +205,17 @@ def create_sale(payload: dict, user) -> Sale:
             return existing
         lines, subtotal, discount, total = price_lines(raw_items, payload.get("discount_cents", 0), user, promos=True,
                                                        sale_id=sale_id)
+        redeemed, points_disc, point_value, shortfall, points_note = _redeem(payload, client_id, total, user, sale_id)
+        discount += points_disc + shortfall
+        total -= points_disc + shortfall
 
         parsed = pay.parse(payload.get("payments"), total, client_id)
         cash_session_id = pay.apply(parsed, client_id=client_id, user_id=user.id)
 
         sale = Sale(id=sale_id, folio=_next_folio(), created_at=event_time(), user_id=user.id, client_id=client_id, subtotal_cents=subtotal,
                     discount_cents=discount, total_cents=total, status="paid",
-                    note=str(payload.get("note") or "").strip()[:500])
+                    points_redeemed=redeemed, points_discount_cents=points_disc, points_value_cents=point_value,
+                    note=" · ".join(x for x in (str(payload.get("note") or "").strip(), points_note) if x)[:500])
         session.add(sale)
         session.flush()
         for v, qty, disc, pid, pd in lines:
@@ -192,7 +231,8 @@ def create_sale(payload: dict, user) -> Sale:
                                     received_cents=p.received_cents,
                                     cash_session_id=cash_session_id))
         if client_id:
-            session.get(Client, client_id).points += _points(total)
+            session.execute(update(Client).where(Client.id == client_id).values(points=Client.points + _points(total))
+                            .execution_options(synchronize_session="fetch"))
         session.commit()
         return sale
     except IntegrityError:
@@ -235,7 +275,7 @@ def cancel_sale(sale_id: str, user, reason: str) -> Sale:
             move(it.variant_id, it.qty, "sale_cancel", user.id, reason, ref_type="sale", ref_id=sale.id)
         if sale.client_id:
             c = session.get(Client, sale.client_id)
-            c.points = max(0, c.points - _points(sale.total_cents))
+            c.points = max(0, c.points - _points(sale.total_cents)) + (sale.points_redeemed or 0)
             c.credit_cents += sum(p.amount_cents for p in sale.payments if p.method == "credit")
         if any(p.method == "cash" for p in sale.payments):
             from .cash import current_or_auto
@@ -295,6 +335,9 @@ def sale_dict(s: Sale, with_cost: bool) -> dict:
     seller = session.get(User, s.user_id)
     client = session.get(Client, s.client_id) if s.client_id else None
     return {"id": s.id, "folio": s.folio, "status": s.status, "user_id": s.user_id, "client_id": s.client_id,
+            "points_redeemed": s.points_redeemed or 0, "points_discount_cents": s.points_discount_cents or 0,
+            "points_earned": _points(s.total_cents) if s.client_id and s.status == "paid" else 0,
+            "client_points": client.points if client else None,
             "user_name": (seller.full_name or seller.username) if seller else None,
             "client_name": client.name if client else None, "client_phone": client.phone if client else None,
             "subtotal_cents": s.subtotal_cents, "discount_cents": s.discount_cents, "total_cents": s.total_cents,

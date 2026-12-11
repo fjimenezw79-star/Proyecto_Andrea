@@ -17,12 +17,20 @@ export type BusinessSettings = {
   store_tagline: string;
   store_intro: string;
   store_hide_sold_out: boolean;
+  points_per_pesos: number;
+  point_value_cents: number;
+  points_min_redeem: number;
+  level_silver_cents: number;
+  level_gold_cents: number;
+  birthday_message: string;
 };
 
 export const DEFAULT_SETTINGS: BusinessSettings = {
   business_name: "Modas Andrea", business_subtitle: "Yuda", whatsapp: "", address: "", ticket_width_mm: 58,
   label_size: "50x25", low_stock_threshold: 2, ticket_footer: "¡Gracias por tu compra!", ai_monthly_limit: 100,
   business_hours: "", store_tagline: "", store_intro: "", store_hide_sold_out: false,
+  points_per_pesos: 10, point_value_cents: 10, points_min_redeem: 100, level_silver_cents: 300000, level_gold_cents: 800000,
+  birthday_message: "¡Feliz cumpleaños, {nombre}! 🎂 En {negocio} te esperamos con un detalle. Tienes {puntos} puntos para usar en tu próxima compra.",
 };
 
 /** Configuración del negocio; sin señal usa la última copia guardada en el dispositivo. */

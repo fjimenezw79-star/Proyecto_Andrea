@@ -42,7 +42,7 @@ export function CartPanel({ cart, dispatch, role, onCharge, onPickClient, onLaya
           <User className="size-5 shrink-0 text-muted" aria-hidden />
           {cart.client ? (
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">Cliente: {cart.client.name}</span>
+              <span className="flex items-center gap-2 truncate font-semibold">Cliente: {cart.client.name}{cart.client.level && <span className={`loyalty-${cart.client.level.toLowerCase()} loyalty-card rounded-full px-2 py-0.5 text-xs font-bold`}>{cart.client.level}</span>}</span>
               <span className="block text-sm text-muted">{cart.client.points} puntos{cart.client.creditCents > 0 ? ` · Saldo ${formatMoney(cart.client.creditCents)}` : ""}</span>
             </span>
           ) : (

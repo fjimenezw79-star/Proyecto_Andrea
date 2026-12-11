@@ -139,3 +139,8 @@ h1, h2, h3 { text-wrap: balance; }
   .print-root { display: block; color: #000; background: #fff; }
   .print-root * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* Tarjeta de cliente frecuente (etapa 8) */
+.loyalty-card { color: var(--ink); background: linear-gradient(135deg, color-mix(in oklab, var(--paper) 70%, #c08a5b), var(--paper)); border: 1px solid var(--line); }
+.loyalty-plata { background: linear-gradient(135deg, color-mix(in oklab, var(--paper) 60%, #9aa7b8), var(--paper)); }
+.loyalty-oro { background: linear-gradient(135deg, color-mix(in oklab, var(--paper) 55%, #d9a92b), var(--paper)); }

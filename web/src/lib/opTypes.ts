@@ -1,4 +1,5 @@
-export type Client = { id: string; name: string; phone: string; email: string; points: number; credit_cents: number; notes: string; active: boolean; created_at: string };
+export type Client = { id: string; name: string; phone: string; email: string; points: number; credit_cents: number; notes: string; active: boolean; created_at: string;
+  level?: "Bronce" | "Plata" | "Oro"; spent_12m_cents?: number; birth_day?: number | null; birth_month?: number | null; birth_year?: number | null; marketing_ok?: boolean };
 export type LayawayPayment = { id: string; method: "cash" | "card" | "transfer" | "credit"; amount_cents: number; received_cents: number | null; user_name: string; created_at: string };
 export type Layaway = {
   id: string; folio: number; status: "pending" | "settled" | "cancelled"; client_id: string; client_name: string; client_phone: string;

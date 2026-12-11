@@ -27,6 +27,8 @@ export type TicketData = {
   pending?: boolean;
   status?: "cancelled" | "settled" | "pending" | "paid";
   layaway?: { paidCents: number; balanceCents: number; deadline: string };
+  /** Clientes frecuentes: puntos usados (y su valor), ganados y saldo después de la venta. */
+  points?: { used: number; usedCents: number; earned?: number; balance?: number | null };
 };
 
 export type SaleForTicket = {
@@ -34,6 +36,7 @@ export type SaleForTicket = {
   subtotal_cents: number; discount_cents: number; total_cents: number; change_cents: number; shipping_cents?: number;
   items: { name: string; attrs: Record<string, string>; qty: number; unit_price_cents: number; discount_cents: number; promotion_name?: string | null; promo_discount_cents?: number }[];
   payments: { method: Method; amount_cents: number }[];
+  client_id?: string | null; points_redeemed?: number; points_discount_cents?: number; points_earned?: number; client_points?: number | null;
 };
 
 const attrsText = (a: Record<string, string>) => Object.values(a ?? {}).filter(Boolean).join(" / ");
@@ -45,11 +48,14 @@ export function saleTicket(s: SaleForTicket): TicketData {
     subtotalCents: s.subtotal_cents, discountCents: s.discount_cents, totalCents: s.total_cents,
     payments: s.payments.map((p) => ({ label: METHOD_LABEL[p.method] ?? p.method, amountCents: p.amount_cents })),
     changeCents: s.change_cents, shippingCents: s.shipping_cents ?? 0, status: s.status === "cancelled" ? "cancelled" : "paid",
+    ...(s.client_id && (s.points_redeemed || s.points_earned)
+      ? { points: { used: s.points_redeemed ?? 0, usedCents: s.points_discount_cents ?? 0, earned: s.points_earned ?? 0, balance: s.client_points ?? null } }
+      : {}),
   };
 }
 
 /** Ticket armado en el dispositivo (sirve también para la venta guardada sin señal). */
-export function cartTicket(cart: Cart, payments: Payment[], r: { folio: number | string; total_cents: number; change_cents: number; offline?: boolean }, seller: string, date: string, promos: PromoRule[] = []): TicketData {
+export function cartTicket(cart: Cart, payments: Payment[], r: { folio: number | string; total_cents: number; change_cents: number; offline?: boolean }, seller: string, date: string, promos: PromoRule[] = [], pts?: { redeemed: number; valueCents: number }): TicketData {
   const t = totals(cart, promos);
   const names = new Map(promos.map((p) => [p.id, p.name]));
   return {
@@ -59,9 +65,10 @@ export function cartTicket(cart: Cart, payments: Payment[], r: { folio: number |
       const pd = h?.promoDiscountCents ?? 0;
       return { name: l.name, variant: attrsText(l.attrs), qty: l.qty, unitCents: l.priceCents, discountCents: Math.min(l.discountCents, l.priceCents * l.qty - pd) + pd, ...(h ? { promo: names.get(h.promotionId!) ?? null, promoCents: pd } : {}) };
     }),
-    subtotalCents: t.subtotal, discountCents: t.discount + t.promo, totalCents: r.total_cents,
+    subtotalCents: t.subtotal, discountCents: t.discount + t.promo + (pts ? pts.redeemed * pts.valueCents : 0), totalCents: r.total_cents,
     payments: payments.map((p) => ({ label: METHOD_LABEL[p.method], amountCents: p.amountCents })),
     changeCents: r.change_cents, pending: !!r.offline, status: "paid",
+    ...(pts?.redeemed ? { points: { used: pts.redeemed, usedCents: pts.redeemed * pts.valueCents } } : {}),
   };
 }
 
@@ -94,6 +101,9 @@ export function ticketText(t: TicketData, s: Pick<BusinessSettings, "business_na
   out.push("");
   if (t.discountCents > 0) out.push(`Descuento: −${formatMoney(t.discountCents)}`);
   if (t.shippingCents) out.push(`Envío: ${formatMoney(t.shippingCents)}`);
+  if (t.points?.used) out.push(`Puntos usados: ${t.points.used} (−${formatMoney(t.points.usedCents)})`);
+  if (t.points?.earned) out.push(`Puntos ganados: ${t.points.earned}`);
+  if (t.points?.balance != null) out.push(`Tus puntos: ${t.points.balance}`);
   out.push(`*Total: ${formatMoney(t.totalCents)}*`);
   if (t.layaway) {
     for (const p of t.payments) out.push(`Abono ${p.date ? shortDate(p.date) : ""} (${p.label}): ${formatMoney(p.amountCents)}`.replace("  ", " "));

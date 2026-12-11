@@ -1,14 +1,16 @@
 """Clientes: datos de contacto, puntos de lealtad y saldo a favor."""
 from __future__ import annotations
 
+import calendar
 import re
 import uuid
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, or_
 
-from ..api_util import ConflictError, ValidationError
+from ..api_util import ConflictError, ValidationError, strict_int
 from ..db import begin_write, session
-from ..models import Client, Layaway, Sale
+from ..models import Client, Layaway, Return, Sale
 
 ID_RE = re.compile(r"^[A-Za-z0-9-]{8,36}$")
 
@@ -68,7 +70,13 @@ def create(data: dict) -> tuple[Client, bool]:
         notes = (f"Teléfono {phone} repetido: ya lo tiene {other.name if other else 'otro cliente'}. "
                  f"Revisa si es la misma persona. {notes}").strip()[:1000]
         phone = ""
-    c = Client(id=cid, name=name, phone=phone, email=email, notes=notes, created_at=event_time())
+    c = Client(id=cid, name=name, phone=phone, email=email, notes=notes, created_at=event_time(),
+               marketing_ok=data.get("marketing_ok") is not False)
+    try:
+        _birthday(c, data)
+    except ValidationError:
+        session.rollback()
+        raise
     session.add(c)
     session.commit()
     return c, True
@@ -90,8 +98,32 @@ def update(client_id: str, data: dict) -> Client:
         c.notes = str(data["notes"] or "").strip()[:1000]
     if "active" in data:
         c.active = bool(data["active"])
+    try:
+        _birthday(c, data)
+    except ValidationError:
+        session.rollback()
+        raise
+    if "marketing_ok" in data:
+        c.marketing_ok = bool(data["marketing_ok"])
     session.commit()
     return c
+
+
+def _birthday(c: Client, data: dict) -> None:
+    """Día y mes (año opcional). El 29 de febrero se acepta; en años no bisiestos se felicita el 28."""
+    if not any(k in data for k in ("birth_day", "birth_month", "birth_year")):
+        return
+    day = data.get("birth_day", c.birth_day)
+    month = data.get("birth_month", c.birth_month)
+    year = data.get("birth_year", c.birth_year)
+    if day in (None, "") or month in (None, ""):
+        c.birth_day = c.birth_month = c.birth_year = None
+        return
+    day, month = strict_int(day, "birth_day", 1, 31), strict_int(month, "birth_month", 1, 12)
+    year = None if year in (None, "") else strict_int(year, "birth_year", 1900, datetime.now().year)
+    if day > calendar.monthrange(year or 2000, month)[1]:  # 2000 es bisiesto: acepta 29 de febrero sin año
+        raise ValidationError("Ese día no existe en ese mes.", "birth_day")
+    c.birth_day, c.birth_month, c.birth_year = day, month, year
 
 
 def get(client_id: str) -> Client:
@@ -113,10 +145,35 @@ def search(q: str, limit: int = 20) -> list[Client]:
     return query.order_by(Client.name).limit(limit).all()
 
 
+def spent_12m(client_id: str) -> int:
+    """Compras de los últimos 12 meses, netas de devoluciones."""
+    since = datetime.now() - timedelta(days=365)
+    paid = session.query(func.coalesce(func.sum(Sale.total_cents), 0)).filter(
+        Sale.client_id == client_id, Sale.status == "paid", Sale.created_at >= since).scalar()
+    back = (session.query(func.coalesce(func.sum(Return.refund_cents), 0)).join(Sale, Sale.id == Return.sale_id)
+            .filter(Sale.client_id == client_id, Return.created_at >= since).scalar())
+    return max(0, int(paid) - int(back))
+
+
+def level_for(spent_cents: int) -> str:
+    from ..blueprints.settings import loyalty_settings
+    cfg = loyalty_settings()
+    if spent_cents >= cfg["level_gold_cents"]:
+        return "Oro"
+    return "Plata" if spent_cents >= cfg["level_silver_cents"] else "Bronce"
+
+
+def client_level(client_id: str) -> str:
+    return level_for(spent_12m(client_id))
+
+
 def client_dict(c: Client) -> dict:
+    spent = spent_12m(c.id)
     return {"id": c.id, "name": c.name, "phone": c.phone, "email": c.email, "points": c.points,
             "credit_cents": c.credit_cents, "notes": c.notes, "active": c.active,
-            "created_at": c.created_at.isoformat()}
+            "created_at": c.created_at.isoformat(), "level": level_for(spent), "spent_12m_cents": spent,
+            "birth_day": c.birth_day, "birth_month": c.birth_month, "birth_year": c.birth_year,
+            "marketing_ok": c.marketing_ok is not False}
 
 
 def detail(client_id: str) -> dict:

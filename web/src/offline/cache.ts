@@ -77,6 +77,12 @@ export async function saveClients(list: CachedClient[]): Promise<void> {
   await set("clients", merged);
 }
 
+/** Venta sin señal que canjeó puntos: la copia del cliente los descuenta para no canjearlos dos veces. */
+export async function spendCachedPoints(clientId: string, n: number): Promise<void> {
+  const all = (await get<CachedClient[]>("clients")) ?? [];
+  await set("clients", all.map((c) => (c.id === clientId ? { ...c, points: Math.max(0, c.points - n) } : c)));
+}
+
 export async function searchClientsOffline(q: string): Promise<CachedClient[]> {
   const all = (await get<CachedClient[]>("clients")) ?? [];
   const t = norm(q);

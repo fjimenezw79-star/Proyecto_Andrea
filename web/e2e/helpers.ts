@@ -35,3 +35,10 @@ export async function readyOffline(page: Page) {
   });
 }
 
+
+/** Llamada a la API con la sesión de la página y su token CSRF (para preparar datos en una prueba). */
+export async function apiCall(page: Page, method: "POST" | "PATCH" | "PUT", path: string, data: unknown) {
+  const token = (await (await page.request.get("/api/auth/csrf")).json()).token as string;
+  const r = await page.request.fetch(path, { method, data, headers: { "X-CSRFToken": token } });
+  return { status: r.status(), body: await r.json() };
+}
