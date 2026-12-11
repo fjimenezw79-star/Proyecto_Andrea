@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from ..api_util import ConflictError, ValidationError, strict_int
 from ..db import begin_write, session
 from ..models import AuditLog, Client, Promotion, Return, Sale, SaleItem, SalePayment, User, Variant
-from ..offline import event_time, is_offline
+from ..offline import event_time, is_offline, queued_time
 from . import payments as pay
 from .inventory import InsufficientStock, move
 
@@ -66,9 +66,16 @@ def _redeem(payload: dict, client_id: str | None, total: int, user, sale_id: str
         raise ValidationError("Elige al cliente para usar sus puntos.", "points_redeemed")
     cfg = loyalty_settings()
     value = cfg["point_value_cents"]
+    offline = is_offline() or queued_time() is not None
+    claimed = payload.get("point_value_cents")
+    if offline and isinstance(claimed, int) and not isinstance(claimed, bool) and 1 <= claimed <= 10_000 and claimed != value:
+        # la tablet cobró con el valor que tenía guardado: se respeta lo cobrado y queda la alerta
+        session.add(AuditLog(user_id=user.id, action="Valor del punto distinto al sincronizar", entity_id=sale_id,
+                             detail=f"La tablet usó {claimed}¢ por punto; el valor vigente es {value}¢"[:300],
+                             offline=True, client_time=event_time()))
+        value = claimed
     if n * value > total:
         raise ValidationError("Los puntos valen más que lo que falta por pagar.", "points_redeemed")
-    offline = is_offline()
     if n < cfg["points_min_redeem"] and not offline:
         raise ValidationError(f"Se canjean desde {cfg['points_min_redeem']} puntos.", "points_redeemed")
     res = session.execute(update(Client).where(Client.id == client_id, Client.points >= n)
@@ -115,7 +122,8 @@ def _resolve_promos(variants: list[tuple[Variant, int]], raw_items: list, sale_i
     from .promos import apply_promos, promo_dict
 
     claims = _promo_claims(raw_items)
-    day = event_time().date()
+    queued = queued_time()
+    day = (queued or event_time()).date()
     calc = [{"key": str(i), "product_id": v.product_id, "category_id": v.product.category_id, "price_cents": v.price_cents,
              "qty": qty} for i, (v, qty) in enumerate(variants)]
     server = [(h["promotion_id"], h["promo_discount_cents"])
@@ -123,7 +131,7 @@ def _resolve_promos(variants: list[tuple[Variant, int]], raw_items: list, sale_i
     norm = [(pid if d else None, d) for pid, d in claims]
     if norm == server:
         return server
-    if not is_offline():
+    if not is_offline() and queued is None:
         raise PromosChanged([{"variant_id": v.id, "promotion_id": pid, "promo_discount_cents": d}
                              for (v, _), (pid, d) in zip(variants, server)])
     for (v, qty), (pid, d) in zip(variants, norm):
@@ -134,7 +142,7 @@ def _resolve_promos(variants: list[tuple[Variant, int]], raw_items: list, sale_i
     diff = sum(d for _, d in norm) - sum(d for _, d in server)
     session.add(AuditLog(user_id=current_user_id(), action="Promoción distinta al sincronizar", entity_id=sale_id,
                          detail=f"Diferencia ${abs(diff) / 100:,.2f} " + ("de más descuento" if diff > 0 else "de menos descuento"),
-                         offline=True, client_time=event_time()))
+                         offline=True, client_time=queued or event_time()))
     return norm
 
 

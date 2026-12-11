@@ -164,7 +164,7 @@ export function PosPage() {
   }, [fillMeta]);
   const t = totals(cart, promos);
 
-  async function saveOffline(body: ReturnType<typeof salePayload> & { points_redeemed: number }, payments: Payment[], clientTime: string): Promise<SaleResult> {
+  async function saveOffline(body: ReturnType<typeof salePayload> & { points_redeemed: number; point_value_cents: number }, payments: Payment[], clientTime: string): Promise<SaleResult> {
     markOffline();
     if (payments.some((p) => p.method === "credit"))
       throw new Error("El saldo a favor solo se puede usar con señal. Cobra con otra forma de pago.");
@@ -185,7 +185,7 @@ export function PosPage() {
   }
 
   async function confirm(payments: Payment[], pointsRedeemed = 0): Promise<SaleResult> {
-    const body = { ...salePayload(cart, payments, t.hits), points_redeemed: pointsRedeemed };
+    const body = { ...salePayload(cart, payments, t.hits), points_redeemed: pointsRedeemed, point_value_cents: settings?.point_value_cents ?? 10 };
     const clientTime = nowLocalIso();
     try {
       const d = await api<{ sale: SaleResult & SaleForTicket }>("/api/sales", { method: "POST", json: body, headers: clientHeaders(cart.id, clientTime) });

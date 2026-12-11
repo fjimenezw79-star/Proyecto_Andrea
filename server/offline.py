@@ -81,6 +81,17 @@ def event_time() -> datetime:
     return datetime.now().replace(microsecond=0)
 
 
+def queued_time() -> datetime | None:
+    """Hora en que la tablet hizo la acción si viene de su cola (X-Offline), aunque suba a los pocos segundos.
+    Sirve para respetar lo que se cobró (promociones, puntos); el stock negativo sigue pidiendo is_offline()."""
+    try:
+        if request.headers.get("X-Offline") == "1":
+            return getattr(g, "client_time", None)
+    except RuntimeError:
+        pass
+    return None
+
+
 def is_offline() -> bool:
     """La acción llegó de la cola del dispositivo y se hizo sin señal (permite stock negativo con alerta)."""
     try:
