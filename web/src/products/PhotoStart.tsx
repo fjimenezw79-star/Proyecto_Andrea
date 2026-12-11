@@ -42,7 +42,7 @@ export function PhotoStart({ categoryName, onPhoto, onCategory, onPrice, onAi }:
     try {
       const bmp = await createImageBitmap(f);
       setImage(toDataUrl(bmp));
-      const items = index.data ?? [];
+      const items = index.data ?? (await index.refetch()).data ?? []; // la foto puede llegar antes que el índice
       if (items.length) {
         const top = topProducts(items, await embed(bmp, 0.85), 5);
         setSimilar(top.map((t) => t.product_id));

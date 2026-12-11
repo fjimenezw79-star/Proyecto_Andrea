@@ -2,7 +2,7 @@
 
 Sistema de ventas para la tienda: catálogo con variantes y fotos, inventario con bitácora y punto de venta con carrito y pagos mixtos. La PC del negocio funciona como servidor y los demás dispositivos se conectan a ella.
 
-> **Versión 1.1 · sistema completo con diseño *liquid glass* azul (Perla azul de día, Noche azul en modo oscuro).** Punto de venta para PC, tablet y celular; operación diaria (clientes, apartados, devoluciones, gastos, caja, reportes y panel); conexión (stock en vivo, ventas sin señal, app instalable, acceso por internet con QR, alertas y bitácora); cámara y etiquetas (lector de códigos, reconocimiento por foto con botón opcional de IA, etiquetas y tickets); y **tienda en línea** con pedidos por WhatsApp. Solo falta, por decisión del dueño, comprar el dominio fijo. El manual completo está en `Manual_Modas_Andrea.pdf`.
+> **Versión 1.2 · sistema completo con diseño *liquid glass* azul (Perla azul de día, Noche azul en modo oscuro).** Punto de venta para PC, tablet y celular; operación diaria (clientes, apartados, devoluciones, gastos, caja, reportes y panel); conexión (stock en vivo, ventas sin señal, app instalable, acceso por internet con QR, alertas y bitácora); cámara y etiquetas (lector de códigos, reconocimiento por foto con botón opcional de IA, etiquetas y tickets); **tienda en línea** con pedidos por WhatsApp; y en la 1.2: **clientes frecuentes** (puntos con equivalencia editable, niveles y cumpleaños por WhatsApp sin costo), **promociones automáticas** (porcentaje o 2x1, con opción de no aceptar devoluciones), **meta del día** con anillos, **reporte por vendedor**, **temas de temporada** y **alta de producto con foto** (con IA opcional). Solo falta, por decisión del dueño, comprar el dominio fijo. El manual completo está en `Manual_Modas_Andrea.pdf`.
 
 ## 1. Instalación (Windows)
 
@@ -50,7 +50,7 @@ Cada producto tiene su ficha con fotos, variantes, precio, costo (solo administr
 
 ### Nuevo producto
 
-Cuatro pasos: datos, precio (o variantes como colores y tallas), fotos y revisar. La cámara guía las tomas *Frente*, *Lado* y *Detalle*; si no hay cámara, usa **Elegir foto**. Al guardar recibe su código `MA######` y aparece en Vender.
+Cuatro pasos: datos, precio (o variantes como colores y tallas), fotos y revisar. Opcional: **Empezar con una foto** sugiere categoría y precio de productos parecidos (gratis) y, si hay clave de IA, **✦ Llenar con IA** propone nombre, descripción y precio (gasta 1 consulta). Todo se puede llenar a mano. La cámara guía las tomas *Frente*, *Lado* y *Detalle*; si no hay cámara, usa **Elegir foto**. Al guardar recibe su código `MA######` y aparece en Vender.
 
 ![Nuevo producto](docs/img/05-nuevo-producto.webp)
 
@@ -98,7 +98,13 @@ Lista de ventas con totales por forma de pago. El administrador puede **cancelar
 
 ### Clientes
 
-Toca **Cliente** en el carrito para buscarlo o registrarlo (nombre y teléfono). Cada compra suma 1 punto por cada $10. Si tiene **saldo a favor** (por una devolución o un apartado cancelado), aparece la pestaña **Saldo** al cobrar.
+Toca **Cliente** en el carrito para buscarlo o registrarlo (nombre y teléfono). Cada compra suma puntos (sugerido: 1 punto por cada $10 y 100 puntos = $10; se cambia en **Configuración → Clientes frecuentes**). Al cobrar, **Usar puntos** los descuenta. Niveles **Bronce, Plata y Oro** según lo comprado en 12 meses. Con su cumpleaños anotado, la tarjeta **Cumpleaños de hoy** (Panel y Clientes) abre WhatsApp con la felicitación lista, sin costo. Si tiene **saldo a favor** (por una devolución o un apartado cancelado), aparece la pestaña **Saldo** al cobrar.
+
+### Promociones (administrador)
+
+Descuentos por porcentaje o **2x1** para toda la tienda, una categoría o un producto, con fechas y días de la semana. Se aplican solos en el carrito (también sin señal) y se ve cuánto ahorra la clienta. Con **No se aceptan devoluciones** (marcado en el 2x1), devolver esas piezas requiere que el administrador lo autorice.
+
+![Promociones](docs/img/40-promociones.webp)
 
 ### Apartados
 
@@ -119,8 +125,9 @@ Al empezar el turno, **Abrir caja** con el fondo inicial. La pantalla muestra en
 ### Gastos, reportes y panel (administrador)
 
 - **Gastos:** renta, luz, sueldos… Marca *Se pagó con dinero de la caja* cuando sale del cajón.
-- **Reportes:** hoy, semana, mes o rango. Ventas netas, utilidad (con el costo de cada pieza al venderla), gastos, gráficas por día, categoría, forma de pago y vendedor, lo más vendido y **Descargar Excel (CSV)**.
-- **Panel:** ventas de hoy y del mes con mini gráficas y cambio contra el periodo anterior, utilidad, ventas por día (30 días), por departamento, lo más vendido con foto, **Se agota pronto**, stock bajo y apartados por vencer.
+- **Reportes:** hoy, semana, mes o rango. Ventas netas, utilidad (con el costo de cada pieza al venderla), gastos, gráficas por día, categoría y forma de pago, tabla **Por vendedor** (ventas, devoluciones contra quien vendió, neto, piezas y ticket promedio, con detalle al tocar el nombre), promociones, lo más vendido y **Descargar Excel (CSV)**.
+- **Panel:** ventas de hoy y del mes con mini gráficas y cambio contra el periodo anterior, utilidad, ventas por día (30 días), por departamento, lo más vendido con foto, **Se agota pronto**, stock bajo y apartados por vencer. Arriba, los anillos de la **meta del día** (una para toda la tienda; se cambia en Configuración).
+- **Temas de temporada:** Regreso a clases, Día de Muertos y Navidad cambian el tono del sistema y la tienda por fecha. En **Configuración → Apariencia** se apagan (siempre azul), se fijan o se cambian las fechas.
 
 ![Reportes](docs/img/10-reportes.webp)
 ![Panel](docs/img/11-panel.webp)

@@ -65,7 +65,8 @@
       <li>Usuarios y permisos</li>
       <li>Vender</li>
       <li>Cobrar</li>
-      <li>Clientes, puntos y saldo a favor</li>
+      <li>Clientes frecuentes: puntos, niveles y cumpleaños</li>
+      <li>Promociones automáticas</li>
       <li>Apartados</li>
       <li>Ventas de hoy, cancelaciones y devoluciones</li>
       <li>Caja y corte</li>
@@ -80,6 +81,8 @@
       <li>Categorías y configuración</li>
       <li>Gastos</li>
       <li>Reportes y panel</li>
+      <li>Meta del día</li>
+      <li>Temas de temporada</li>
       <li>Respaldos y datos</li>
       <li>Pasar el sistema anterior</li>
       <li>Datos y pruebas</li>
@@ -88,7 +91,7 @@
       <li>Cuando se compre el dominio fijo</li>
     </ol>
   </div>
-  <p class="meta"><strong>Realizado por el I.S.C FRANCISCO JAVIER JIMENEZ WITRAGO</strong><br>Versión 1.1 del sistema completo (diseño <em>liquid glass</em> azul): punto de venta, operación diaria, trabajo sin señal, cámara y etiquetas, y tienda en línea · Noviembre de 2026<br>Pendiente solo comprar el dominio fijo (capítulo final).</p>
+  <p class="meta"><strong>Realizado por el I.S.C FRANCISCO JAVIER JIMENEZ WITRAGO</strong><br>Versión 1.2 del sistema completo (diseño <em>liquid glass</em> azul): punto de venta, operación diaria, trabajo sin señal, cámara y etiquetas, tienda en línea, clientes frecuentes, promociones automáticas, meta del día, temas de temporada y alta de producto con foto · Diciembre de 2026<br>Pendiente solo comprar el dominio fijo (capítulo final).</p>
 </section>
 
 <section class="chapter">
@@ -281,17 +284,36 @@
 </section>
 
 <section class="chapter">
-  <h2>12. Clientes, puntos y saldo a favor</h2>
+  <h2>12. Clientes frecuentes: puntos, niveles y cumpleaños</h2>
   <p>En el carrito toca <strong>Cliente</strong> para buscarlo por nombre o teléfono, o <strong>Registrar cliente nuevo</strong> (nombre y teléfono de 10 dígitos, opcional). No se permiten dos clientes con el mismo teléfono.</p>
+  <figure><img src="../img/41-canje-puntos.webp" alt=""><figcaption>Cobrar usando los puntos de la clienta.</figcaption></figure>
   <ul>
-    <li><strong>Puntos:</strong> cada compra suma 1 punto por cada $10 pagados. Si devuelve piezas, se restan.</li>
+    <li><strong>Puntos:</strong> cada compra suma puntos. La equivalencia viene sugerida (1 punto por cada $10 y cada punto vale $0.10, o sea 100 puntos = $10), pero el administrador la cambia a mano en <strong>Configuración → Clientes frecuentes</strong>; el botón <em>Usar valores sugeridos</em> la regresa a lo recomendado. Si devuelve piezas, se restan.</li>
+    <li><strong>Usar puntos al cobrar:</strong> con cliente elegido, en la ventana Cobrar marca <em>Usar puntos</em> y escribe cuántos (desde el mínimo configurado, 100 por defecto). El descuento se ve al momento y el ticket muestra los puntos usados, ganados y el saldo.</li>
+    <li><strong>Niveles Bronce, Plata y Oro:</strong> según lo que compró en los últimos 12 meses (Plata desde $3,000 y Oro desde $8,000, editables). El nivel se ve en el carrito y en la tarjeta de la ficha del cliente.</li>
     <li><strong>Saldo a favor:</strong> se genera al cancelar un apartado con "Dejar como saldo a favor" o con una devolución "a saldo". Se usa al cobrar con la pestaña <strong>Saldo</strong> o dentro de un pago mixto.</li>
   </ul>
-  <p>En el menú <strong>Clientes</strong> ves la lista; en la ficha de cada cliente, sus puntos, su saldo, lo que ha comprado, sus apartados y sus notas.</p>
+  <h3>Cumpleaños por WhatsApp (sin costo)</h3>
+  <figure><img src="../img/42-cumpleanos.webp" alt=""><figcaption>Cumpleaños de hoy y de los próximos días.</figcaption></figure>
+  <p>En la ficha del cliente anota su día y mes de cumpleaños (el año es opcional) y deja marcada <em>Acepta recibir felicitaciones</em>. En el <strong>Panel</strong> y en <strong>Clientes</strong> aparece la tarjeta <strong>Cumpleaños de hoy</strong> con los de hoy y los próximos 6 días. <strong>Felicitar por WhatsApp</strong> abre WhatsApp con el mensaje listo (se edita en Configuración; usa {nombre}, {puntos} y {negocio}); tú lo envías. Se marca como <em>Felicitado</em> y no se cobra nada: no usa la API de pago de WhatsApp.</p>
+  <p>En el menú <strong>Clientes</strong> ves la lista; en la ficha de cada cliente, sus puntos, su nivel, su saldo, lo que ha comprado, sus apartados y sus notas.</p>
 </section>
 
 <section class="chapter">
-  <h2>13. Apartados</h2>
+  <h2>13. Promociones automáticas</h2>
+  <figure><img src="../img/40-promociones.webp" alt=""><figcaption>Promociones con su estado: activa hoy, programada, terminó o pausada.</figcaption></figure>
+  <p>En <strong>Promociones</strong> (solo administrador) crea descuentos que se aplican solos en el carrito, también sin señal:</p>
+  <ul>
+    <li><strong>Tipo:</strong> porcentaje (por ejemplo 15%) o <strong>2x1</strong> (la segunda pieza igual, gratis).</li>
+    <li><strong>A qué aplica:</strong> toda la tienda, una categoría o un producto.</li>
+    <li><strong>Cuándo:</strong> fechas de inicio y fin y los días de la semana (por ejemplo solo sábados).</li>
+    <li><strong>No se aceptan devoluciones:</strong> si la marcas (viene marcada en el 2x1), las piezas vendidas con esa promoción no se pueden devolver a menos que el administrador marque <em>Autorizo la devolución</em>; queda en la bitácora.</li>
+  </ul>
+  <p>En el carrito cada renglón con promoción muestra en verde el nombre y el descuento, y el total dice cuánto <strong>ahorra</strong> la clienta. El vendedor no hace cuentas. Una pieza 2x1 que sí se devuelve regresa lo que realmente se pagó por ella (la mitad del par). La tienda en línea muestra el precio tachado y la etiqueta de la promoción después de publicarla. En <strong>Reportes</strong> la tabla <strong>Promociones</strong> dice cuántas piezas se vendieron con cada una y cuánto descuento se dio.</p>
+</section>
+
+<section class="chapter">
+  <h2>14. Apartados</h2>
   <ol class="steps">
     <li>En <strong>Vender</strong>, agrega los productos al carrito.</li>
     <li>Elige al <strong>cliente</strong> (el apartado siempre lleva cliente).</li>
@@ -308,7 +330,7 @@
 </section>
 
 <section class="chapter">
-  <h2>14. Ventas de hoy, cancelaciones y devoluciones</h2>
+  <h2>15. Ventas de hoy, cancelaciones y devoluciones</h2>
   <figure><img src="../img/06-ventas.webp" alt=""><figcaption>Ventas del día con totales por forma de pago.</figcaption></figure>
   <p>Arriba ves el total del día y cuánto entró en efectivo, tarjeta y transferencia. Con el selector de fecha consultas otros días. Toca una venta para ver su detalle.</p>
   <h3>Cancelar una venta (administrador)</h3>
@@ -318,7 +340,7 @@
 </section>
 
 <section class="chapter">
-  <h2>15. Caja y corte</h2>
+  <h2>16. Caja y corte</h2>
   <figure><img src="../img/09-caja.webp" alt=""><figcaption>Caja abierta: efectivo que debe haber y movimientos.</figcaption></figure>
   <ol class="steps">
     <li>Al empezar el turno: menú <strong>Caja</strong> → escribe el <strong>Fondo inicial</strong> → <strong>Abrir caja</strong>.</li>
@@ -329,7 +351,7 @@
 </section>
 
 <section class="chapter">
-  <h2>16. Inventario</h2>
+  <h2>17. Inventario</h2>
   <figure><img src="../img/04-ficha.webp" alt=""><figcaption>Ficha de producto: carrusel de fotos Pila 3D, variantes, precios y bitácora.</figcaption></figure>
   <p><strong>Fotos en carrusel Pila 3D:</strong> las fotos siguientes esperan apiladas detrás de la primera, asomándose un poco. Al deslizar con el dedo (o con las flechas, las miniaturas o el teclado) la siguiente <strong>emerge desde el fondo</strong> hasta quedar al frente y la anterior sale girando. El contador (por ejemplo <em>2 / 3</em>) indica cuál ves.</p>
   <p>El menú <strong>Inventario</strong> lista todos los productos con su foto, piezas y precio. Puedes filtrar por categoría, por <strong>Stock bajo</strong> o buscar por nombre o código. En la ficha de cada producto:</p>
@@ -344,8 +366,10 @@
 </section>
 
 <section class="chapter">
-  <h2>17. Nuevo producto con fotos</h2>
+  <h2>18. Nuevo producto con fotos</h2>
   <figure><img src="../img/05-nuevo-producto.webp" alt=""><figcaption>Alta de producto en 4 pasos.</figcaption></figure>
+  <figure><img src="../img/46-alta-foto.webp" alt=""><figcaption>Empezar con una foto: sugerencias de categoría y precio.</figcaption></figure>
+  <p><strong>Empezar con una foto (opcional):</strong> en el paso Datos toca <em>Empezar con una foto</em>. La foto queda como primera foto del producto y el sistema busca productos parecidos en tu inventario (en el dispositivo, gratis) para sugerir <em>Usar Termos</em> o <em>Usar $420.00</em>; tócalos solo si te sirven. Si hay clave de IA y está encendido en Configuración, aparece <strong>✦ Llenar con IA</strong>, que propone nombre, categoría, descripción y precio y gasta 1 de tus consultas del mes; lo que llenó la IA queda marcado hasta que lo revises. <strong>Todo se puede llenar a mano</strong>, sin foto y sin IA, para no gastar consultas.</p>
   <ol class="steps">
     <li><strong>Datos:</strong> nombre, categoría y descripción.</li>
     <li><strong>Precio:</strong> un precio y costo, o marca <em>Tiene variantes</em> (por ejemplo Color: Negro, Rosa…) con precio de cada opción. Si la etiqueta trae código de barras, escanéalo en <em>Código de fábrica</em>.</li>
@@ -356,7 +380,7 @@
 </section>
 
 <section class="chapter">
-  <h2>18. Escanear con la cámara</h2>
+  <h2>19. Escanear con la cámara</h2>
   <p>En <strong>Vender</strong>, junto al buscador, toca <strong>Escanear</strong>. Se abre la cámara trasera del celular, tablet o laptop.</p>
   <ol class="steps">
     <li>En <strong>Código de barras</strong>, apunta al código dentro del recuadro. Sirve con los códigos del sistema (<code>MA000123</code>) y con los de fábrica (EAN-13, UPC).</li>
@@ -371,7 +395,7 @@
 </section>
 
 <section class="chapter">
-  <h2>19. Reconocer un producto sin etiqueta</h2>
+  <h2>20. Reconocer un producto sin etiqueta</h2>
   <p>Si a un artículo se le cayó la etiqueta, abre <strong>Escanear</strong> y elige <strong>Por foto</strong>. Centra el producto con buena luz y toca <strong>Identificar producto</strong> (o <strong>Elegir foto</strong> si la cámara no abre).</p>
   <ol class="steps">
     <li>La app compara la foto con las fotos del catálogo <strong>en el mismo dispositivo</strong>, sin internet y sin costo.</li>
@@ -393,7 +417,7 @@
 </section>
 
 <section class="chapter">
-  <h2>20. Etiquetas con código de barras</h2>
+  <h2>21. Etiquetas con código de barras</h2>
   <p>Abre <strong>Etiquetas</strong> en el menú, o en la ficha de un producto toca <strong>Imprimir etiquetas</strong>.</p>
   <ol class="steps">
     <li>Busca y agrega productos. Por cada variante se propone <strong>una etiqueta por pieza en existencia</strong>; cambia la cantidad con − y +.</li>
@@ -406,7 +430,7 @@
 </section>
 
 <section class="chapter">
-  <h2>21. Tickets</h2>
+  <h2>22. Tickets</h2>
   <p>Al terminar un cobro aparecen <strong>Imprimir ticket</strong> y <strong>Enviar por WhatsApp</strong>.</p>
   <figure><img src="../img/20-venta-ticket.webp" alt=""><figcaption>Venta registrada con sus botones de ticket.</figcaption></figure>
   <ul>
@@ -419,7 +443,7 @@
 </section>
 
 <section class="chapter">
-  <h2>22. Tienda en línea</h2>
+  <h2>23. Tienda en línea</h2>
   <p>Cada producto dado de alta con foto y con <strong>Mostrar en tienda en línea</strong> encendido aparece solo en la tienda, con su foto, precio, variantes y piezas disponibles. Cuando cambias un precio, una foto o se vende la última pieza, la tienda se actualiza.</p>
   <figure><img src="../img/30-tienda.webp" alt=""><figcaption>Portada de la tienda en la computadora.</figcaption></figure>
   <h3>Dónde está y cómo compartirla</h3>
@@ -439,7 +463,7 @@
 </section>
 
 <section class="chapter">
-  <h2>23. Pedidos en línea</h2>
+  <h2>24. Pedidos en línea</h2>
   <p>Los pedidos llegan a <strong>Pedidos en línea</strong> (administrador). El menú muestra cuántos hay pendientes.</p>
   <figure><img src="../img/36-pedido.webp" alt=""><figcaption>Pedido pendiente con sus artículos y el WhatsApp del cliente.</figcaption></figure>
   <ol class="steps">
@@ -452,27 +476,30 @@
 </section>
 
 <section class="chapter">
-  <h2>24. Categorías y configuración</h2>
+  <h2>25. Categorías y configuración</h2>
   <h3>Categorías</h3>
   <p>Crea categorías y subcategorías (por ejemplo <em>Hogar › Termos</em>), renómbralas o desactívalas. Aparecen como filtros en Vender e Inventario y como departamentos de la tienda en línea (las categorías principales).</p>
   <h3>Configuración</h3>
   <p>Nombre y subtítulo del negocio, WhatsApp (para los pedidos en línea), dirección, ancho del ticket (58 u 80 mm), pie del ticket, tipo de etiqueta, a partir de cuántas piezas se avisa "stock bajo", las fotos listas para reconocer con la cámara y el límite mensual de consultas de IA. En la sección <strong>Tienda en línea</strong>: la dirección de la tienda, la frase de portada, el texto de presentación, el horario y si se ocultan los agotados (capítulo Tienda en línea).</p>
+  <p>Además: <strong>Clientes frecuentes</strong> (equivalencia de puntos, niveles y mensaje de cumpleaños), <strong>Meta del día</strong>, <strong>Apariencia</strong> (temas de temporada y adornos) y, en Reconocimiento con la cámara, la casilla <em>Mostrar “Llenar con IA”</em> del alta de producto con foto.</p>
 </section>
 
 <section class="chapter">
-  <h2>25. Gastos</h2>
+  <h2>26. Gastos</h2>
   <p>Menú <strong>Gastos</strong> (administrador): escribe el concepto, la categoría (Renta, Luz e internet, Sueldos, Mercancía, Insumos, Otros) y el monto. Marca <strong>Se pagó con dinero de la caja</strong> cuando el dinero salió del cajón: así el corte lo descuenta. Un gasto de una caja ya cortada no se puede borrar ni cambiar de monto.</p>
 </section>
 
 <section class="chapter">
-  <h2>26. Reportes y panel</h2>
+  <h2>27. Reportes y panel</h2>
   <figure><img src="../img/10-reportes.webp" alt=""><figcaption>Reportes del mes.</figcaption></figure>
   <ul>
     <li><strong>Periodo:</strong> Hoy, Semana, Mes o un rango de fechas.</li>
     <li><strong>Indicadores:</strong> ventas netas (ventas − devoluciones), utilidad bruta (con el costo de cada pieza al momento de venderla), gastos y utilidad neta.</li>
-    <li><strong>Gráficas:</strong> ventas por día (con <em>Ver tabla</em>), por categoría, dinero recibido por forma de pago y ventas por vendedor.</li>
+    <li><strong>Gráficas:</strong> ventas por día (con <em>Ver tabla</em>), por categoría y dinero recibido por forma de pago.</li>
+    <li><strong>Por vendedor:</strong> ventas, importe, devoluciones, neto, piezas y ticket promedio de cada vendedor; las devoluciones cuentan contra quien hizo la venta, aunque las registre otro. Las ventas de la tienda en línea salen como <em>Tienda en línea</em>. Toca un nombre para ver sus ventas y sus devoluciones con folio, motivo y quién autorizó.</li>
     <li><strong>Más vendidos</strong> y <strong>Descargar Excel (CSV)</strong> con cada pieza vendida.</li>
   </ul>
+  <figure><img src="../img/44-por-vendedor.webp" alt=""><figcaption>Detalle de un vendedor.</figcaption></figure>
   <figure><img src="../img/11-panel.webp" alt=""><figcaption>Panel del administrador.</figcaption></figure>
   <p>El <strong>Panel</strong> reúne lo importante del negocio en tarjetas de vidrio:</p>
   <ul>
@@ -484,7 +511,21 @@
 </section>
 
 <section class="chapter">
-  <h2>27. Respaldos y datos</h2>
+  <h2>28. Meta del día</h2>
+  <figure><img src="../img/43-meta.webp" alt=""><figcaption>Anillos de la meta del día en el Panel.</figcaption></figure>
+  <p>Hay <strong>una sola meta para toda la tienda</strong>, con tres anillos: <strong>Ventas</strong> (pesos), <strong>Piezas</strong> y <strong>Clientes</strong> (ventas). Se ven grandes en el Panel y en chico junto al título del carrito; al tocar el chico se ve el avance y <em>Tu aporte hoy</em> de quien está vendiendo. Las devoluciones de hoy se restan. Sin señal, el anillo suma las ventas guardadas en el dispositivo.</p>
+  <p>Al llegar al 100% de ventas aparece "¡Meta del día cumplida!" con un confeti breve (una vez al día; sin confeti si el dispositivo tiene activado reducir movimiento). Las metas se cambian en <strong>Configuración → Meta del día</strong>; con las tres en 0 los anillos se ocultan.</p>
+</section>
+
+<section class="chapter">
+  <h2>29. Temas de temporada</h2>
+  <figure><img src="../img/45-temporada.webp" alt=""><figcaption>El Panel con el tema de Navidad.</figcaption></figure>
+  <p>El sistema y la tienda en línea cambian de tono en tres temporadas: <strong>Regreso a clases</strong> (1 al 31 de agosto, naranja), <strong>Día de Muertos</strong> (28 de octubre al 2 de noviembre, magenta y cempasúchil) y <strong>Navidad</strong> (1 al 31 de diciembre, rojo). Solo cambian el color de acento y el fondo; el vidrio y los efectos son los mismos, y los colores cumplen el contraste para leerse bien.</p>
+  <p>En <strong>Configuración → Apariencia</strong> eliges <em>Automático por fecha</em> (el de fábrica), <em>Apagado (siempre azul)</em> o una temporada fija, y cambias las fechas (formato MM-DD). La casilla de adornos enciende o apaga los adornos que caen, que solo salen en el Panel y en la pantalla de entrada, nunca en Vender. La tienda publicada en Cloudflare toma el tema al volver a publicarla.</p>
+</section>
+
+<section class="chapter">
+  <h2>30. Respaldos y datos</h2>
   <ul>
     <li>Todo vive en la carpeta <code>data</code>: la base (<code>modas-andrea.db</code>), las fotos (<code>fotos</code>) y los respaldos (<code>respaldos</code>).</li>
     <li>Cada vez que se abre el sistema se crea un <strong>respaldo del día</strong>; se conservan los 15 más recientes.</li>
@@ -504,7 +545,7 @@
 </section>
 
 <section class="chapter">
-  <h2>28. Pasar el sistema anterior</h2>
+  <h2>31. Pasar el sistema anterior</h2>
   <p>Si tienes la carpeta <code>PROYECTO ANDREA</code> del sistema anterior:</p>
   <ol class="steps">
     <li>Haz doble clic en <strong><code>migrar_sistema_anterior.bat</code></strong>.</li>
@@ -519,7 +560,7 @@
 </section>
 
 <section class="chapter">
-  <h2>29. Datos y pruebas</h2>
+  <h2>32. Datos y pruebas</h2>
   <h3>Catálogo de prueba</h3>
   <p><strong><code>cargar_datos_prueba.bat</code></strong> carga 58 productos (mochilas, termos, cobijas, relojes inteligentes y útiles) con foto, precio y existencias, para practicar sin tocar productos reales. No duplica si lo ejecutas otra vez.</p>
   <div class="note warn">Si vas a usar el sistema con tus productos reales, empieza con una base limpia: no cargues el catálogo de prueba, o borra la carpeta <code>data</code> antes de empezar en serio (con el sistema cerrado).</div>
@@ -538,7 +579,7 @@
 </section>
 
 <section class="chapter">
-  <h2>30. Archivos .bat</h2>
+  <h2>33. Archivos .bat</h2>
   <table>
     <tr><th>Archivo</th><th>Para qué sirve</th></tr>
     <tr><td><code>instalar.bat</code></td><td>Instala o actualiza todo. No borra datos.</td></tr>
@@ -554,7 +595,7 @@
   <h3>Actualizar a una versión nueva</h3>
   <ol class="steps">
     <li>Cierra todas las ventanas negras del sistema.</li>
-    <li>Extrae el ZIP de la versión nueva en una carpeta <strong>nueva</strong> (por ejemplo <code>C:\ModasAndrea_v1.1</code>).</li>
+    <li>Extrae el ZIP de la versión nueva en una carpeta <strong>nueva</strong> (por ejemplo <code>C:\ModasAndrea_v1.2</code>).</li>
     <li>En esa carpeta, haz doble clic en <code>actualizar.bat</code>. Encuentra tu instalación anterior por los accesos directos del escritorio y te pregunta si es la correcta; si no, arrastra la carpeta anterior a la ventana.</li>
     <li>Copia tus datos (productos, fotos, ventas, clientes, apartados y respaldos) y tu <code>.env</code>, guarda un respaldo de la base en <code>data\respaldos\antes_de_actualizar_…</code> e instala la versión nueva. No ofrece cargar datos de prueba.</li>
     <li>Los accesos directos <strong>Modas Andrea</strong> y <strong>Modas Andrea (internet)</strong> quedan apuntando a la carpeta nueva. Las opciones nuevas del <code>.env</code> se agregan vacías al final.</li>
@@ -563,7 +604,7 @@
 </section>
 
 <section class="chapter">
-  <h2>31. Solución de problemas</h2>
+  <h2>34. Solución de problemas</h2>
   <table>
     <tr><th>Qué pasa</th><th>Qué hacer</th></tr>
     <tr><td>"El puerto 5000 ya está en uso"</td><td>El sistema ya está abierto en otra ventana. Ciérrala, o cambia <code>PORT</code> en <code>.env</code>.</td></tr>
@@ -593,7 +634,7 @@
 </section>
 
 <section class="chapter">
-  <h2>32. Cuando se compre el dominio fijo</h2>
+  <h2>35. Cuando se compre el dominio fijo</h2>
   <p>El sistema está completo. Lo único pendiente, por decisión del dueño, es comprar un dominio (por ejemplo <code>modasandrea.mx</code>) cuando todo esté probado y estable. Entonces:</p>
   <ol class="steps">
     <li>Agrega el dominio a tu cuenta de Cloudflare.</li>

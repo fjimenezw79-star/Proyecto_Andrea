@@ -189,7 +189,8 @@ def test_by_seller_net_of_returns(admin, v1):
     iid = admin.get(f"/api/sales/{s['id']}").get_json()["sale"]["items"][0]["id"]
     admin.post(f"/api/sales/{s['id']}/returns", json={"items": [{"sale_item_id": iid, "qty": 1}], "refund_method": "card", "reason": "x"})
     d = date.today().isoformat()
-    assert admin.get(f"/api/reports/summary?from={d}&to={d}").get_json()["by_seller"][0]["sales_cents"] == 0
+    row = admin.get(f"/api/reports/summary?from={d}&to={d}").get_json()["by_seller"][0]
+    assert (row["sales_cents"], row["returns_cents"], row["net_cents"]) == (35000, 35000, 0)  # etapa 8: neto aparte
 
 
 def test_upgrade_from_0002_keeps_data(tmp_path):

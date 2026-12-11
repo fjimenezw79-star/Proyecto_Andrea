@@ -1,15 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { login } from "./helpers";
+import { login, preparePhotos } from "./helpers";
 
 const photo = fileURLToPath(new URL("../../datos_prueba/fotos/p015.webp", import.meta.url));
 
 test("alta con foto: sugiere precio de los parecidos y se guarda a mano (sin IA)", async ({ page }) => {
   test.setTimeout(120_000);
   await login(page);
-  await page.goto("/configuracion");
-  await page.getByRole("button", { name: "Preparar fotos ahora" }).click();
-  await expect(page.getByTestId("vision-count")).toHaveText(/\d+ fotos listas · 0 sin preparar/, { timeout: 90_000 });
+  await preparePhotos(page);
 
   await page.goto("/productos/nuevo");
   const start = page.getByRole("region", { name: "Empezar con una foto" });

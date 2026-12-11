@@ -42,3 +42,14 @@ export async function apiCall(page: Page, method: "POST" | "PATCH" | "PUT", path
   const r = await page.request.fetch(path, { method, data, headers: { "X-CSRFToken": token } });
   return { status: r.status(), body: await r.json() };
 }
+
+
+/** Prepara las huellas de las fotos si faltan (otra prueba pudo haberlas preparado ya). */
+export async function preparePhotos(page: Page) {
+  await page.goto("/configuracion");
+  const btn = page.getByRole("button", { name: "Preparar fotos ahora" });
+  const count = page.getByTestId("vision-count");
+  await expect(count).toHaveText(/sin preparar/); // terminó de revisar
+  if (await btn.isEnabled()) await btn.click();
+  await expect(count).toHaveText(/\d+ fotos listas · 0 sin preparar/, { timeout: 90_000 });
+}

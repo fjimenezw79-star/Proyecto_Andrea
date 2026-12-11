@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { login } from "./helpers";
+import { login, preparePhotos } from "./helpers";
 
 // Sin cámara falsa: la foto se elige como archivo (igual que en un dispositivo sin cámara o sin permiso).
 const photo = fileURLToPath(new URL("../../datos_prueba/fotos/p015.webp", import.meta.url));
@@ -8,9 +8,7 @@ const photo = fileURLToPath(new URL("../../datos_prueba/fotos/p015.webp", import
 test("prepara las fotos, reconoce un producto por foto y la IA sugiere otro candidato", async ({ page }) => {
   test.setTimeout(120_000);
   await login(page);
-  await page.goto("/configuracion");
-  await page.getByRole("button", { name: "Preparar fotos ahora" }).click();
-  await expect(page.getByTestId("vision-count")).toHaveText(/\d+ fotos listas · 0 sin preparar/, { timeout: 90_000 });
+  await preparePhotos(page);
 
   // IA simulada: nunca se llama a la API real en las pruebas
   let sent: { image: string; candidates: number[] } | null = null;
