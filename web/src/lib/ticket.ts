@@ -1,12 +1,14 @@
 /** Tickets de venta y de apartado: los mismos datos sirven para imprimir y para mandar por WhatsApp. */
 import type { Cart, Payment } from "./cart";
-import { totals } from "./cart";
+import { lineHit, totals } from "./cart";
+import type { PromoRule } from "./promos";
 import { formatMoney } from "./money";
 import { METHOD_LABEL, type Layaway } from "./opTypes";
 import type { BusinessSettings } from "./settings";
 
 type Method = keyof typeof METHOD_LABEL;
-export type TicketLine = { name: string; variant: string; qty: number; unitCents: number; discountCents: number };
+/** discountCents es todo el descuento del renglón; promoCents la parte que viene de la promoción `promo`. */
+export type TicketLine = { name: string; variant: string; qty: number; unitCents: number; discountCents: number; promo?: string | null; promoCents?: number };
 export type TicketPayment = { label: string; amountCents: number; date?: string };
 export type TicketData = {
   kind: "sale" | "layaway";
@@ -30,7 +32,7 @@ export type TicketData = {
 export type SaleForTicket = {
   folio: number | string; created_at: string; status: string; user_name?: string | null; client_name?: string | null; client_phone?: string | null;
   subtotal_cents: number; discount_cents: number; total_cents: number; change_cents: number; shipping_cents?: number;
-  items: { name: string; attrs: Record<string, string>; qty: number; unit_price_cents: number; discount_cents: number }[];
+  items: { name: string; attrs: Record<string, string>; qty: number; unit_price_cents: number; discount_cents: number; promotion_name?: string | null; promo_discount_cents?: number }[];
   payments: { method: Method; amount_cents: number }[];
 };
 
@@ -39,7 +41,7 @@ const attrsText = (a: Record<string, string>) => Object.values(a ?? {}).filter(B
 export function saleTicket(s: SaleForTicket): TicketData {
   return {
     kind: "sale", folio: `#${s.folio}`, date: s.created_at, seller: s.user_name, client: s.client_name, clientPhone: s.client_phone,
-    lines: s.items.map((i) => ({ name: i.name, variant: attrsText(i.attrs), qty: i.qty, unitCents: i.unit_price_cents, discountCents: i.discount_cents })),
+    lines: s.items.map((i) => ({ name: i.name, variant: attrsText(i.attrs), qty: i.qty, unitCents: i.unit_price_cents, discountCents: i.discount_cents, ...(i.promotion_name ? { promo: i.promotion_name, promoCents: i.promo_discount_cents ?? 0 } : {}) })),
     subtotalCents: s.subtotal_cents, discountCents: s.discount_cents, totalCents: s.total_cents,
     payments: s.payments.map((p) => ({ label: METHOD_LABEL[p.method] ?? p.method, amountCents: p.amount_cents })),
     changeCents: s.change_cents, shippingCents: s.shipping_cents ?? 0, status: s.status === "cancelled" ? "cancelled" : "paid",
@@ -47,12 +49,17 @@ export function saleTicket(s: SaleForTicket): TicketData {
 }
 
 /** Ticket armado en el dispositivo (sirve también para la venta guardada sin señal). */
-export function cartTicket(cart: Cart, payments: Payment[], r: { folio: number | string; total_cents: number; change_cents: number; offline?: boolean }, seller: string, date: string): TicketData {
-  const t = totals(cart);
+export function cartTicket(cart: Cart, payments: Payment[], r: { folio: number | string; total_cents: number; change_cents: number; offline?: boolean }, seller: string, date: string, promos: PromoRule[] = []): TicketData {
+  const t = totals(cart, promos);
+  const names = new Map(promos.map((p) => [p.id, p.name]));
   return {
     kind: "sale", folio: typeof r.folio === "number" ? `#${r.folio}` : String(r.folio), date, seller, client: cart.client?.name, clientPhone: cart.client?.phone,
-    lines: cart.lines.map((l) => ({ name: l.name, variant: attrsText(l.attrs), qty: l.qty, unitCents: l.priceCents, discountCents: l.discountCents })),
-    subtotalCents: t.subtotal, discountCents: t.discount, totalCents: r.total_cents,
+    lines: cart.lines.map((l) => {
+      const h = lineHit(t.hits, l.variantId);
+      const pd = h?.promoDiscountCents ?? 0;
+      return { name: l.name, variant: attrsText(l.attrs), qty: l.qty, unitCents: l.priceCents, discountCents: Math.min(l.discountCents, l.priceCents * l.qty - pd) + pd, ...(h ? { promo: names.get(h.promotionId!) ?? null, promoCents: pd } : {}) };
+    }),
+    subtotalCents: t.subtotal, discountCents: t.discount + t.promo, totalCents: r.total_cents,
     payments: payments.map((p) => ({ label: METHOD_LABEL[p.method], amountCents: p.amountCents })),
     changeCents: r.change_cents, pending: !!r.offline, status: "paid",
   };
@@ -82,6 +89,7 @@ export function ticketText(t: TicketData, s: Pick<BusinessSettings, "business_na
   out.push("");
   for (const l of t.lines) {
     out.push(`${l.qty} × ${l.name}${l.variant ? ` (${l.variant})` : ""} — ${formatMoney(l.unitCents * l.qty - l.discountCents)}`);
+    if (l.promoCents) out.push(`   ${l.promo ?? "Promoción"}: −${formatMoney(l.promoCents)}`);
   }
   out.push("");
   if (t.discountCents > 0) out.push(`Descuento: −${formatMoney(t.discountCents)}`);

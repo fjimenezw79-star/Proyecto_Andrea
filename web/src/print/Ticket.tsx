@@ -27,7 +27,8 @@ export function Ticket({ t, s }: { t: TicketData; s: BusinessSettings }) {
         <div key={i} style={{ marginBottom: "1mm" }}>
           <p>{l.name}{l.variant ? ` · ${l.variant}` : ""}</p>
           <p className={row}><span className="tnum">{l.qty} × {formatMoney(l.unitCents)}</span><span className="tnum">{formatMoney(l.unitCents * l.qty)}</span></p>
-          {l.discountCents > 0 && <p className={row}><span>Descuento</span><span className="tnum">−{formatMoney(l.discountCents)}</span></p>}
+          {!!l.promoCents && <p className={row}><span>{l.promo ?? "Promoción"}</span><span className="tnum">−{formatMoney(l.promoCents)}</span></p>}
+          {l.discountCents - (l.promoCents ?? 0) > 0 && <p className={row}><span>Descuento</span><span className="tnum">−{formatMoney(l.discountCents - (l.promoCents ?? 0))}</span></p>}
         </div>
       ))}
       <hr style={{ border: 0, borderTop: "1px dashed #000", margin: "2mm 0" }} />

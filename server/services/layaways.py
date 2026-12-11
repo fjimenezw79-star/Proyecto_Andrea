@@ -87,7 +87,7 @@ def create(payload: dict, user) -> Layaway:
                     note=str(payload.get("note") or "").strip()[:500])
         session.add(l)
         session.flush()
-        for v, qty, disc in lines:
+        for v, qty, disc, _pid, _pd in lines:
             try:
                 move(v.id, -qty, "layaway", user.id, ref_type="layaway", ref_id=lid, allow_negative=is_offline())
             except InsufficientStock as e:

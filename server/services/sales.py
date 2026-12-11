@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from ..api_util import ConflictError, ValidationError, strict_int
 from ..db import begin_write, session
-from ..models import Client, Return, Sale, SaleItem, SalePayment, User, Variant
+from ..models import AuditLog, Client, Promotion, Return, Sale, SaleItem, SalePayment, User, Variant
 from ..offline import event_time, is_offline
 from . import payments as pay
 from .inventory import InsufficientStock, move
@@ -29,6 +29,14 @@ class NotAllowed(Exception):
     def __init__(self, message: str):
         super().__init__(message)
         self.message = message
+
+
+class PromosChanged(Exception):
+    """Venta en vivo cuyo carrito trae promociones distintas a las de hoy: no se guarda nada (409)."""
+    def __init__(self, lines: list[dict]):
+        super().__init__("Las promociones cambiaron; revisa el total.")
+        self.message = "Las promociones cambiaron; revisa el total."
+        self.lines = lines
 
 
 def _int(value, field: str, minimum: int | None = None) -> int:
@@ -56,25 +64,80 @@ def parse_items(raw_items) -> list:
     return raw_items
 
 
-def price_lines(raw_items: list, general_discount, user):
-    """Precios del momento, descuentos y tope del vendedor. Devuelve (renglones, subtotal, descuento, total)."""
-    lines, subtotal, item_disc = [], 0, 0
+def _promo_claims(raw_items: list) -> list[tuple[int | None, int]]:
+    """Lo que la tablet calculó por renglón: (promotion_id, promo_discount_cents)."""
+    out = []
+    for it in raw_items:
+        pid = it.get("promotion_id")
+        pid = None if pid in (None, "") else _int(pid, "promotion_id", 1)
+        out.append((pid, _int(it.get("promo_discount_cents") or 0, "promo_discount_cents", 0)))
+    return out
+
+
+def _resolve_promos(variants: list[tuple[Variant, int]], raw_items: list, sale_id: str | None) -> list[tuple[int | None, int]]:
+    """Promoción de cada renglón. En vivo: la del servidor (si la tablet trae otra → 409).
+    Sin señal: se respeta lo que cobró la tablet (validado) y una diferencia queda como alerta en la bitácora."""
+    from .promos import apply_promos, promo_dict
+
+    claims = _promo_claims(raw_items)
+    day = event_time().date()
+    calc = [{"key": str(i), "product_id": v.product_id, "category_id": v.product.category_id, "price_cents": v.price_cents,
+             "qty": qty} for i, (v, qty) in enumerate(variants)]
+    server = [(h["promotion_id"], h["promo_discount_cents"])
+              for h in apply_promos(calc, [promo_dict(p) for p in session.query(Promotion)], day)]
+    norm = [(pid if d else None, d) for pid, d in claims]
+    if norm == server:
+        return server
+    if not is_offline():
+        raise PromosChanged([{"variant_id": v.id, "promotion_id": pid, "promo_discount_cents": d}
+                             for (v, _), (pid, d) in zip(variants, server)])
+    for (v, qty), (pid, d) in zip(variants, norm):
+        if d > v.price_cents * qty:
+            raise ValidationError("El descuento de la promoción no puede ser mayor que el precio.", "promo_discount_cents")
+        if d and (pid is None or not session.get(Promotion, pid)):
+            raise ValidationError("La promoción del renglón no existe.", "promotion_id")
+    diff = sum(d for _, d in norm) - sum(d for _, d in server)
+    session.add(AuditLog(user_id=current_user_id(), action="Promoción distinta al sincronizar", entity_id=sale_id,
+                         detail=f"Diferencia ${abs(diff) / 100:,.2f} " + ("de más descuento" if diff > 0 else "de menos descuento"),
+                         offline=True, client_time=event_time()))
+    return norm
+
+
+def current_user_id() -> int | None:
+    from flask_login import current_user
+    try:
+        return current_user.id if current_user.is_authenticated else None
+    except Exception:
+        return None
+
+
+def price_lines(raw_items: list, general_discount, user, promos: bool = False, sale_id: str | None = None):
+    """Precios del momento, promociones, descuentos y tope del vendedor.
+    Devuelve (renglones, subtotal, descuento, total); cada renglón es (variante, cantidad, descuento total del renglón,
+    promotion_id, descuento de la promoción). Orden: promoción → descuento del renglón → descuento general."""
+    variants = []
     for it in raw_items:
         v = session.get(Variant, _int(it.get("variant_id"), "variant_id"))
         if not v or not v.active:
             raise ValidationError("Uno de los productos ya no existe.", "items")
-        qty = _int(it.get("qty"), "qty", 1)
+        variants.append((v, _int(it.get("qty"), "qty", 1)))
+    hits = _resolve_promos(variants, raw_items, sale_id) if promos else [(None, 0)] * len(variants)
+    lines, subtotal, manual, promo_total = [], 0, 0, 0
+    for (v, qty), it, (pid, pd) in zip(variants, raw_items, hits):
         disc = _int(it.get("discount_cents", 0), "discount_cents", 0)
         gross = v.price_cents * qty
-        if disc > gross:
+        if disc > gross - pd:
             raise ValidationError("El descuento no puede ser mayor que el precio.", "discount_cents")
-        lines.append((v, qty, disc))
+        lines.append((v, qty, disc + pd, pid, pd))
         subtotal += gross
-        item_disc += disc
-    discount = item_disc + _int(general_discount or 0, "discount_cents", 0)
+        manual += disc
+        promo_total += pd
+    manual += _int(general_discount or 0, "discount_cents", 0)
+    discount = manual + promo_total
     if discount > subtotal:
         raise ValidationError("El descuento no puede ser mayor que el total.", "discount_cents")
-    if user.role == "seller" and discount * 100 > subtotal * current_app.config["SELLER_MAX_DISCOUNT_PCT"]:
+    # el tope del vendedor se mide sobre lo que queda después de las promociones
+    if user.role == "seller" and manual * 100 > (subtotal - promo_total) * current_app.config["SELLER_MAX_DISCOUNT_PCT"]:
         raise NotAllowed("Ese descuento necesita autorización del administrador.")
     return lines, subtotal, discount, subtotal - discount
 
@@ -105,7 +168,8 @@ def create_sale(payload: dict, user) -> Sale:
         existing = session.get(Sale, sale_id)  # otra petición con el mismo id pudo ganar la carrera
         if existing:
             return existing
-        lines, subtotal, discount, total = price_lines(raw_items, payload.get("discount_cents", 0), user)
+        lines, subtotal, discount, total = price_lines(raw_items, payload.get("discount_cents", 0), user, promos=True,
+                                                       sale_id=sale_id)
 
         parsed = pay.parse(payload.get("payments"), total, client_id)
         cash_session_id = pay.apply(parsed, client_id=client_id, user_id=user.id)
@@ -115,13 +179,14 @@ def create_sale(payload: dict, user) -> Sale:
                     note=str(payload.get("note") or "").strip()[:500])
         session.add(sale)
         session.flush()
-        for v, qty, disc in lines:
+        for v, qty, disc, pid, pd in lines:
             try:
                 move(v.id, -qty, "sale", user.id, ref_type="sale", ref_id=sale_id, allow_negative=is_offline())
             except InsufficientStock as e:
                 raise _with_label(e, v) from None
             session.add(SaleItem(sale_id=sale_id, variant_id=v.id, qty=qty, unit_price_cents=v.price_cents,
-                                 unit_cost_cents=v.cost_cents, discount_cents=disc))
+                                 unit_cost_cents=v.cost_cents, discount_cents=disc, promotion_id=pid,
+                                 promo_discount_cents=pd))
         for p in parsed:
             session.add(SalePayment(sale_id=sale_id, method=p.method, amount_cents=p.amount_cents,
                                     received_cents=p.received_cents,
@@ -204,12 +269,19 @@ def _returned(sale_item_id: int) -> int:
     return returned_qty(sale_item_id)
 
 
+def _promo_name(pid: int | None) -> str | None:
+    p = session.get(Promotion, pid) if pid else None
+    return p.name if p else None
+
+
 def sale_dict(s: Sale, with_cost: bool) -> dict:
     items = []
     for it in s.items:
         d = {"id": it.id, "returned_qty": _returned(it.id), "variant_id": it.variant_id, "sku": it.variant.sku, "name": it.variant.product.name,
              "attrs": it.variant.attrs or {}, "qty": it.qty, "unit_price_cents": it.unit_price_cents,
-             "discount_cents": it.discount_cents}
+             "discount_cents": it.discount_cents, "promotion_id": it.promotion_id,
+             "promo_discount_cents": it.promo_discount_cents or 0,
+             "promotion_name": _promo_name(it.promotion_id)}
         if with_cost:
             d["unit_cost_cents"] = it.unit_cost_cents
         items.append(d)

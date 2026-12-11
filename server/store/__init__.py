@@ -74,11 +74,24 @@ def payload(root: str, api: str, open_id: int | None = None) -> dict:
     """Datos que la página necesita: negocio, departamentos y productos con sus variantes."""
     s = _settings()
     products = []
+    from ..services.promos import current_hits
+
     for p in store_products(bool(s["store_hide_sold_out"])):
         vs = [v for v in p.variants if v.active]
-        variants = [{"id": v.id, "label": " / ".join(str(x) for x in (v.attrs or {}).values() if x) or "Única",
-                     "price": v.price_cents, "stock": max(0, v.stock)} for v in vs]
-        products.append({
+        hits = current_hits([(v, 1) for v in vs])
+        two = current_hits([(v, 2) for v in vs])
+        variants, label = [], None
+        for v, h, h2 in zip(vs, hits, two):
+            row = {"id": v.id, "label": " / ".join(str(x) for x in (v.attrs or {}).values() if x) or "Única",
+                   "price": v.price_cents - h["promo_discount_cents"], "stock": max(0, v.stock)}
+            if h["promo_discount_cents"]:
+                row["was"] = v.price_cents
+            label = label or h["label"] or h2["label"]  # el 2x1 no baja el precio de una pieza, pero se anuncia
+            variants.append(row)
+        extra = {"promo": label} if label else {}
+        if any("was" in x for x in variants):
+            extra["was"] = min(x.get("was", x["price"]) for x in variants)
+        products.append({**extra,
             "id": p.id, "slug": product_slug(p), "name": p.name, "desc": p.description or "",
             "dept": _root_name(p.category), "cat": p.category.name if p.category else "",
             "imgs": [f"{root}img/{ph.filename}" for ph in p.photos],

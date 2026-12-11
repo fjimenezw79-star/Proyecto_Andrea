@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import func
 
 from ..db import session
-from ..models import (Category, Client, Expense, Layaway, LayawayPayment, Product, Return, ReturnItem, Sale, SaleItem,
+from ..models import (Category, Client, Expense, Layaway, LayawayPayment, Product, Promotion, Return, ReturnItem, Sale, SaleItem,
                       SalePayment, User, Variant)
 from .returns import line_values
 
@@ -34,6 +34,7 @@ def summary(start: date, end: date) -> dict:
     top: dict[int, dict] = {}
     daily: dict[str, int] = defaultdict(int)
     by_seller: dict[int, int] = defaultdict(int)
+    by_promo: dict[int, dict] = {}
     for s in sales:
         daily[s.created_at.date().isoformat()] += s.total_cents
         by_seller[s.user_id] += s.total_cents
@@ -45,6 +46,12 @@ def summary(start: date, end: date) -> dict:
                                                "name": p.name, "qty": 0, "amount_cents": 0})
             t["qty"] += it.qty
             t["amount_cents"] += vals[it.id]
+            if it.promotion_id:
+                g = by_promo.setdefault(it.promotion_id, {"promotion_id": it.promotion_id, "pieces": 0, "net_cents": 0,
+                                                          "discount_cents": 0})
+                g["pieces"] += it.qty
+                g["net_cents"] += vals[it.id]
+                g["discount_cents"] += it.promo_discount_cents or 0
     for r in returns:
         daily[r.created_at.date().isoformat()] -= r.refund_cents
         sold_by = session.get(Sale, r.sale_id)
@@ -55,6 +62,9 @@ def summary(start: date, end: date) -> dict:
             cost -= si.unit_cost_cents * ri.qty
             p = si.variant.product
             by_cat[cats.get(p.category_id, "Sin categoría")] -= ri.refund_cents
+            if si.promotion_id in by_promo:
+                by_promo[si.promotion_id]["pieces"] -= ri.qty
+                by_promo[si.promotion_id]["net_cents"] -= ri.refund_cents
             if si.variant_id in top:
                 top[si.variant_id]["qty"] -= ri.qty
                 top[si.variant_id]["amount_cents"] -= ri.refund_cents
@@ -84,6 +94,9 @@ def summary(start: date, end: date) -> dict:
         "top_products": sorted((t for t in top.values() if t["qty"] > 0), key=lambda x: (-x["qty"], -x["amount_cents"]))[:10],
         "top_by_product": _by_product(top.values()),
         "daily": days,
+        "by_promotion": sorted(({"promotion_id": k, "name": (session.get(Promotion, k).name if session.get(Promotion, k) else "?"),
+                                 **{f: g[f] for f in ("pieces", "net_cents", "discount_cents")}} for k, g in by_promo.items()),
+                               key=lambda x: -x["discount_cents"]),
     }
 
 

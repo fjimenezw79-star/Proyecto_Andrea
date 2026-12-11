@@ -89,12 +89,18 @@ def intake(data: dict, source: str = "local") -> tuple[OnlineOrder, bool]:
     variants = _sellable(list(wanted))
     if len(variants) != len(wanted):
         raise ValidationError("Uno de los productos ya no está en la tienda. Actualiza la página.", "items")
+    from .promos import current_hits
+
     items = []
-    for vid, qty in wanted.items():
+    # la promoción se congela al recibir el pedido: es el precio que el cliente vio
+    hits = current_hits([(variants[vid], qty) for vid, qty in wanted.items()])
+    for (vid, qty), h in zip(wanted.items(), hits):
         v = variants[vid]
         label = " / ".join(str(x) for x in (v.attrs or {}).values() if x)
         items.append({"variant_id": vid, "sku": v.sku, "name": v.product.name, "variant": label, "qty": qty,
-                      "unit_price_cents": v.price_cents, "available": v.stock >= qty})
+                      "unit_price_cents": v.price_cents, "available": v.stock >= qty,
+                      "promotion_id": h["promotion_id"], "promo_discount_cents": h["promo_discount_cents"],
+                      "promotion_name": h["promotion_name"]})
     folio = str(data.get("folio") or "")
     begin_write()
     try:
@@ -105,7 +111,8 @@ def intake(data: dict, source: str = "local") -> tuple[OnlineOrder, bool]:
             folio = new_folio()
         o = OnlineOrder(id=oid, folio=folio, source=source, customer_name=name, phone=phone, delivery=delivery,
                         address=address, note=_text(data.get("note"), "note", 500), items=items,
-                        subtotal_cents=sum(i["qty"] * i["unit_price_cents"] for i in items), shipping_cents=0,
+                        subtotal_cents=sum(i["qty"] * i["unit_price_cents"] - i["promo_discount_cents"] for i in items),
+                        shipping_cents=0,
                         status="pending", reason="")
         session.add(o)
         session.commit()
@@ -174,10 +181,11 @@ def charge(order_id: str, payload: dict, user) -> tuple[OnlineOrder, Sale]:
         o = get(order_id)
         _require(o, "confirmed")
         total = o.subtotal_cents + o.shipping_cents
+        promo = sum(int(it.get("promo_discount_cents") or 0) for it in o.items)
         parsed = pay.parse(payload.get("payments"), total, o.client_id)
         cash_session_id = pay.apply(parsed, client_id=o.client_id, user_id=user.id)
         sale = Sale(id=str(uuid.uuid4()), folio=_next_folio(), user_id=user.id, client_id=o.client_id,
-                    subtotal_cents=o.subtotal_cents, discount_cents=0, total_cents=total, shipping_cents=o.shipping_cents,
+                    subtotal_cents=o.subtotal_cents + promo, discount_cents=promo, total_cents=total, shipping_cents=o.shipping_cents,
                     status="paid", source="online", note=f"Pedido en línea {o.folio}")
         session.add(sale)
         session.flush()
@@ -185,7 +193,9 @@ def charge(order_id: str, payload: dict, user) -> tuple[OnlineOrder, Sale]:
             v = session.get(Variant, it["variant_id"])
             session.add(SaleItem(sale_id=sale.id, variant_id=it["variant_id"], qty=it["qty"],
                                  unit_price_cents=it["unit_price_cents"], unit_cost_cents=v.cost_cents if v else 0,
-                                 discount_cents=0))
+                                 discount_cents=int(it.get("promo_discount_cents") or 0),
+                                 promo_discount_cents=int(it.get("promo_discount_cents") or 0),
+                                 promotion_id=it.get("promotion_id")))
         for p in parsed:
             session.add(SalePayment(sale_id=sale.id, method=p.method, amount_cents=p.amount_cents,
                                     received_cents=p.received_cents, cash_session_id=cash_session_id))

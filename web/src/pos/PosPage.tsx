@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { useAuth } from "../auth/AuthProvider";
 import { api, ApiError } from "../lib/api";
 import { cartReducer, loadCart, salePayload, saveCart, totals, type Payment } from "../lib/cart";
+import { refreshPromotions, usePromotions } from "../lib/usePromotions";
 import { useLiveStock } from "../lib/liveStock";
 import { formatMoney } from "../lib/money";
 import { createScanDetector } from "../lib/scanner";
@@ -91,7 +92,7 @@ export function PosPage() {
 
   const addVariant = useCallback(
     (p: Product, v: Variant) => {
-      dispatch({ type: "add", line: { variantId: v.id, name: p.name, attrs: v.attrs, priceCents: v.price_cents, qty: 1, stock: v.stock, discountCents: 0, photo: p.photos[0]?.thumb_url ?? "" } });
+      dispatch({ type: "add", line: { variantId: v.id, productId: p.id, categoryId: p.category_id ?? null, name: p.name, attrs: v.attrs, priceCents: v.price_cents, qty: 1, stock: v.stock, discountCents: 0, photo: p.photos[0]?.thumb_url ?? "" } });
     },
     [],
   );
@@ -147,7 +148,19 @@ export function PosPage() {
   }, [addVariant, addByCode, paying, picking, laying, scanning]);
 
   const inCart = useMemo(() => Object.fromEntries(cart.lines.map((l) => [l.variantId, l.qty])), [cart.lines]);
-  const t = totals(cart);
+  const promos = usePromotions();
+  // carritos guardados antes de las promociones no traen producto ni departamento: se completan del catálogo
+  const fillMeta = useCallback(async () => {
+    const c = await loadCatalog().catch(() => undefined);
+    if (!c) return;
+    const meta: Record<number, { productId: number; categoryId: number | null }> = {};
+    for (const p of c.products) for (const v of p.variants) meta[v.id] = { productId: p.id, categoryId: p.category_id ?? null };
+    dispatch({ type: "setMeta", meta });
+  }, []);
+  useEffect(() => {
+    fillMeta();
+  }, [fillMeta]);
+  const t = totals(cart, promos);
 
   async function saveOffline(body: ReturnType<typeof salePayload>, payments: Payment[], clientTime: string): Promise<SaleResult> {
     markOffline();
@@ -164,11 +177,11 @@ export function PosPage() {
     );
     const change = payments.reduce((s, p) => s + (p.method === "cash" ? (p.receivedCents ?? p.amountCents) - p.amountCents : 0), 0);
     const r = { folio, total_cents: t.total, change_cents: change, offline: true };
-    return { ...r, ticket: cartTicket(cart, payments, r, user!.full_name || user!.username, clientTime) };
+    return { ...r, ticket: cartTicket(cart, payments, r, user!.full_name || user!.username, clientTime, promos) };
   }
 
   async function confirm(payments: Payment[]): Promise<SaleResult> {
-    const body = salePayload(cart, payments);
+    const body = salePayload(cart, payments, t.hits);
     const clientTime = nowLocalIso();
     try {
       const d = await api<{ sale: SaleResult & SaleForTicket }>("/api/sales", { method: "POST", json: body, headers: clientHeaders(cart.id, clientTime) });
@@ -177,6 +190,12 @@ export function PosPage() {
       return { ...d.sale, ticket: saleTicket(d.sale) };
     } catch (e) {
       if (isNetworkError(e)) return saveOffline(body, payments, clientTime);
+      if (e instanceof ApiError && e.status === 409 && e.data.code === "promos_changed") {
+        await refreshPromotions();
+        await fillMeta();
+        setPaying(false);
+        toast("Las promociones cambiaron; revisa el total.", "error");
+      }
       if (e instanceof ApiError && e.status === 409 && typeof e.data.variant_id === "number" && typeof e.data.available === "number")
         dispatch({ type: "refreshStock", stock: { [e.data.variant_id]: e.data.available } });
       throw e;
@@ -190,7 +209,7 @@ export function PosPage() {
     qc.invalidateQueries({ queryKey: ["products"] });
   }
 
-  const panel = <CartPanel key={cart.id} cart={cart} dispatch={dispatch} role={user!.role} onCharge={() => setPaying(true)} onPickClient={() => setPicking(true)} onLayaway={() => (cart.client ? setLaying(true) : (setPendingLayaway(true), setPicking(true)))} />;
+  const panel = <CartPanel key={cart.id} promos={promos} cart={cart} dispatch={dispatch} role={user!.role} onCharge={() => setPaying(true)} onPickClient={() => setPicking(true)} onLayaway={() => (cart.client ? setLaying(true) : (setPendingLayaway(true), setPicking(true)))} />;
 
   return (
     <div className="grid h-full lg:grid-cols-[minmax(0,1fr)_400px]">

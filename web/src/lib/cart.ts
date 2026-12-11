@@ -1,4 +1,5 @@
 /** Carrito del punto de venta: lógica pura, sin pantallas. Dinero en centavos. */
+import { applyPromos, localDay, type PromoHit, type PromoRule } from "./promos";
 
 export type CartLine = {
   variantId: number;
@@ -9,6 +10,9 @@ export type CartLine = {
   stock: number;
   discountCents: number;
   photo: string;
+  /** Para las promociones por producto o departamento (carritos viejos no lo traen: sin promoción). */
+  productId?: number;
+  categoryId?: number | null;
 };
 
 export type CartClient = { id: string; name: string; points: number; creditCents: number; phone?: string };
@@ -21,6 +25,7 @@ export type CartAction =
   | { type: "setLineDiscount"; variantId: number; cents: number }
   | { type: "setDiscount"; cents: number }
   | { type: "refreshStock"; stock: Record<number, number> }
+  | { type: "setMeta"; meta: Record<number, { productId: number; categoryId: number | null }> }
   | { type: "setClient"; client: CartClient | null }
   | { type: "clear" };
 
@@ -96,6 +101,8 @@ export function cartReducer(cart: Cart, action: CartAction): Cart {
       return { ...base, discountCents: Math.max(0, action.cents) };
     case "refreshStock":
       return { ...base, lines: cart.lines.map((l) => (l.variantId in action.stock ? { ...l, stock: action.stock[l.variantId] } : l)) };
+    case "setMeta":
+      return { ...base, lines: cart.lines.map((l) => (l.variantId in action.meta ? { ...l, ...action.meta[l.variantId] } : l)) };
     case "setClient":
       return { ...base, client: action.client ?? undefined, clientId: action.client?.id };
     case "clear":
@@ -103,10 +110,22 @@ export function cartReducer(cart: Cart, action: CartAction): Cart {
   }
 }
 
-export function totals(cart: Cart) {
+/** Orden: promoción → descuento del renglón (sobre lo que queda) → descuento general. Nunca baja de 0. */
+export function totals(cart: Cart, promos: PromoRule[] = [], day: string = localDay()) {
   const subtotal = cart.lines.reduce((s, l) => s + l.priceCents * l.qty, 0);
-  const discount = Math.min(subtotal, cart.lines.reduce((s, l) => s + l.discountCents, 0) + cart.discountCents);
-  return { subtotal, discount, total: subtotal - discount, pieces: cart.lines.reduce((s, l) => s + l.qty, 0) };
+  const hits: PromoHit[] = promos.length
+    ? applyPromos(cart.lines.filter((l) => l.productId !== undefined).map((l) => ({ key: String(l.variantId), productId: l.productId!, categoryId: l.categoryId ?? null, priceCents: l.priceCents, qty: l.qty })), promos, day)
+    : [];
+  const byKey = new Map(hits.map((h) => [h.key, h.promoDiscountCents]));
+  const promo = hits.reduce((s, h) => s + h.promoDiscountCents, 0);
+  const lineDisc = cart.lines.reduce((s, l) => s + Math.min(l.discountCents, l.priceCents * l.qty - (byKey.get(String(l.variantId)) ?? 0)), 0);
+  const discount = Math.min(subtotal - promo, lineDisc + cart.discountCents);
+  return { subtotal, promo, discount, points: 0, total: subtotal - promo - discount, pieces: cart.lines.reduce((s, l) => s + l.qty, 0), hits };
+}
+
+/** Promoción de un renglón (o nada). */
+export function lineHit(hits: PromoHit[], variantId: number): PromoHit | undefined {
+  return hits.find((h) => h.key === String(variantId) && h.promotionId !== null);
 }
 
 export function maxDiscountCents(subtotal: number, role: "admin" | "seller", pct = 10): number {
@@ -129,10 +148,14 @@ export function validatePayments(total: number, payments: Payment[]): { ok: true
 }
 
 /** Lo que espera POST /api/sales. */
-export function salePayload(cart: Cart, payments: Payment[]) {
+export function salePayload(cart: Cart, payments: Payment[], hits: PromoHit[] = []) {
   return {
     id: cart.id,
-    items: cart.lines.map((l) => ({ variant_id: l.variantId, qty: l.qty, discount_cents: l.discountCents })),
+    items: cart.lines.map((l) => {
+      const h = lineHit(hits, l.variantId);
+      const pd = h?.promoDiscountCents ?? 0;
+      return { variant_id: l.variantId, qty: l.qty, discount_cents: Math.min(l.discountCents, l.priceCents * l.qty - pd), promotion_id: h?.promotionId ?? null, promo_discount_cents: pd };
+    }),
     discount_cents: cart.discountCents,
     client_id: cart.clientId ?? null,
     payments: paymentsPayload(payments),

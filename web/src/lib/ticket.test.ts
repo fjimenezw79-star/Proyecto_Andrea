@@ -64,3 +64,13 @@ describe("tickets", () => {
     expect(whatsappUrl("hola")).toBe("https://wa.me/?text=hola");
   });
 });
+
+it("el ticket muestra la promoción del renglón", () => {
+  const cart = { id: "x", discountCents: 0, lines: [{ variantId: 1, productId: 10, categoryId: 4, name: "Mochila", attrs: {}, priceCents: 38900, qty: 1, stock: 5, discountCents: 0, photo: "" }] };
+  const rule = { id: 7, name: "Regreso a clases", kind: "percent" as const, percent: 15, scope: "all" as const, categoryId: null, productId: null,
+    startsOn: "2000-01-01", endsOn: "2999-12-31", weekdays: 127, active: true, noReturns: false };
+  const t = cartTicket(cart, [{ method: "card", amountCents: 33065 }], { folio: 1, total_cents: 33065, change_cents: 0 }, "Ana", "2026-08-10T10:00:00", [rule]);
+  expect(t.lines[0]).toMatchObject({ promo: "Regreso a clases", promoCents: 5835, discountCents: 5835 });
+  expect(t.discountCents).toBe(5835);
+  expect(ticketText(t, { business_name: "Modas Andrea", business_subtitle: "", address: "", ticket_footer: "" })).toContain("Regreso a clases: −$58.35");
+});

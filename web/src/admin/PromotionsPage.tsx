@@ -11,11 +11,11 @@ import { Field } from "../ui/Input";
 import { useToast } from "../ui/Toast";
 
 const CHIP: Record<PromoState, string> = {
-  "Activa hoy": "bg-ok/15 text-ok",
-  "Hoy no aplica": "bg-surface text-muted",
+  "Activa hoy": "bg-ok/20 text-ink",
+  "Hoy no aplica": "bg-surface text-ink",
   Programada: "bg-wine/15 text-ink",
-  Terminó: "bg-surface text-muted",
-  Pausada: "bg-surface text-muted",
+  Terminó: "bg-surface text-ink",
+  Pausada: "bg-surface text-ink",
 };
 
 function flat(cats: Category[], depth = 0): { id: number; name: string }[] {
@@ -73,7 +73,7 @@ export function PromotionsPage() {
           return (
             <li key={p.id} className="grid grid-cols-[1fr_auto] items-center gap-3 bg-paper px-4 py-3">
               <button className="text-left" onClick={() => edit(p)}>
-                <span className="flex flex-wrap items-center gap-2 font-semibold">{p.name}<span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${CHIP[st]}`}>{st}</span>{p.noReturns && <span className="rounded-full bg-danger/10 px-2.5 py-0.5 text-xs font-bold text-danger">Sin devolución</span>}</span>
+                <span className="flex flex-wrap items-center gap-2 font-semibold">{p.name}<span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${CHIP[st]}`}>{st}</span>{p.noReturns && <span className="rounded-full border border-danger/50 px-2.5 py-0.5 text-xs font-bold text-ink">Sin devolución</span>}</span>
                 <span className="block text-sm text-muted">{describe(p, cats)} · {dateMx(p.startsOn)} a {dateMx(p.endsOn)}</span>
               </button>
               <label className="flex items-center gap-2 text-sm font-semibold">

@@ -14,6 +14,7 @@ type Report = {
   by_method: Record<keyof typeof METHOD_LABEL, number>;
   by_category: { category: string; net_cents: number }[];
   by_seller: { name: string; sales_cents: number }[];
+  by_promotion?: { promotion_id: number; name: string; pieces: number; net_cents: number; discount_cents: number }[];
   top_products: { sku: string; name: string; qty: number; amount_cents: number }[];
   daily: { date: string; net_cents: number }[];
 };
@@ -88,6 +89,20 @@ export function ReportsPage() {
               </tbody>
             </table>
           </div>
+          {(r!.by_promotion ?? []).length > 0 && (
+            <>
+              <h2 className="mb-3 mt-10 font-serif text-3xl">Promociones</h2>
+              <div tabIndex={0} className="overflow-x-auto rounded-2xl border border-line">
+                <table className="w-full min-w-[520px] text-left" data-testid="by-promotion">
+                  <caption className="sr-only">Ventas con promoción</caption>
+                  <thead className="bg-surface text-sm text-muted"><tr><th className="px-4 py-2.5">Promoción</th><th className="px-4 py-2.5 text-right">Piezas</th><th className="px-4 py-2.5 text-right">Ventas netas</th><th className="px-4 py-2.5 text-right">Descuento dado</th></tr></thead>
+                  <tbody>
+                    {r!.by_promotion!.map((p) => <tr key={p.promotion_id} className="border-t border-line"><td className="px-4 py-2.5 font-semibold">{p.name}</td><td className="tnum px-4 py-2.5 text-right">{p.pieces}</td><td className="tnum px-4 py-2.5 text-right">{formatMoney(p.net_cents)}</td><td className="tnum px-4 py-2.5 text-right">{formatMoney(p.discount_cents)}</td></tr>)}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </>
       )}
     </section>

@@ -167,3 +167,16 @@ def current(today: date | None = None) -> list[Promotion]:
             .filter(Promotion.active.is_(True), Promotion.ends_on >= today,
                     Promotion.starts_on <= today + timedelta(days=LOOKAHEAD_DAYS))
             .order_by(Promotion.starts_on, Promotion.id).all())
+
+
+def current_hits(variants: list, day: date | None = None) -> list[dict]:
+    """Promoción de hoy para cada (variante, cantidad); agrega el nombre para mostrarlo."""
+    rules = {p.id: p for p in session.query(Promotion)}
+    calc = [{"key": str(i), "product_id": v.product_id, "category_id": v.product.category_id, "price_cents": v.price_cents,
+             "qty": qty} for i, (v, qty) in enumerate(variants)]
+    out = apply_promos(calc, [promo_dict(p) for p in rules.values()], day or date.today())
+    for h in out:
+        p = rules.get(h["promotion_id"])
+        h["promotion_name"] = p.name if p else None
+        h["label"] = (f"{p.name} −{p.percent}%" if p.kind == "percent" else f"{p.name} · 2x1") if p else None
+    return out
