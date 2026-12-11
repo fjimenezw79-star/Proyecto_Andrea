@@ -8,6 +8,7 @@ import { useBusinessSettings, type BusinessSettings } from "../lib/settings";
 import { LABEL_SIZES } from "../print/Labels";
 import { VisionSettings } from "./VisionSettings";
 import { StoreSettings } from "./StoreSettings";
+import { AppearanceSettings, GoalSettings } from "./AppearanceSettings";
 import { LoyaltySettings } from "./LoyaltySettings";
 
 type Settings = BusinessSettings;
@@ -21,7 +22,7 @@ export function SettingsPage() {
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (q.data && !form) setForm(q.data); }, [q.data, form]);
   if (!form) return <p className="p-8 text-muted">Cargando…</p>;
-  const set = (k: keyof Settings, v: string | number | boolean) => setForm((f) => (f ? { ...f, [k]: v } : f));
+  const set = (k: keyof Settings, v: Settings[keyof Settings]) => setForm((f) => (f ? { ...f, [k]: v } : f));
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -31,6 +32,8 @@ export function SettingsPage() {
       await api("/api/settings", { method: "PUT", json: { ...form, ticket_width_mm: Number(form!.ticket_width_mm), low_stock_threshold: Number(form!.low_stock_threshold), ai_monthly_limit: Number(form!.ai_monthly_limit) } });
       toast("Configuración guardada.", "ok");
       qc.invalidateQueries({ queryKey: ["settings"] });
+      qc.invalidateQueries({ queryKey: ["season"] });
+      qc.invalidateQueries({ queryKey: ["goal"] });
     } catch (err) {
       if (err instanceof ApiError && err.field) setErrors({ [err.field]: err.message });
       toast(err instanceof ApiError ? err.message : "No se pudo guardar.", "error");
@@ -75,6 +78,14 @@ export function SettingsPage() {
         <fieldset className="grid gap-4">
           <legend className="mb-2 font-serif text-3xl">Clientes frecuentes</legend>
           <LoyaltySettings form={form} set={set} errors={errors} />
+        </fieldset>
+        <fieldset className="grid gap-4">
+          <legend className="mb-2 font-serif text-3xl">Meta del día</legend>
+          <GoalSettings form={form} set={set} errors={errors} />
+        </fieldset>
+        <fieldset className="grid gap-4">
+          <legend className="mb-2 font-serif text-3xl">Apariencia</legend>
+          <AppearanceSettings form={form} set={set} errors={errors} />
         </fieldset>
         <fieldset className="grid gap-4">
           <legend className="mb-2 font-serif text-3xl">Tienda en línea</legend>

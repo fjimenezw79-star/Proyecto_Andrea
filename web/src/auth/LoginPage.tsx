@@ -1,4 +1,5 @@
 import { motion } from "motion/react";
+import { SeasonDecor } from "../ui/SeasonDecor";
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "../lib/api";
@@ -35,6 +36,7 @@ export function LoginPage() {
 
   return (
     <main className="grid min-h-full lg:grid-cols-[1.1fr_.9fr]">
+      <SeasonDecor />
       <section className="relative hidden overflow-hidden bg-night text-white lg:flex lg:flex-col lg:justify-end lg:p-14">
         <motion.img
           src="/logo_ma.webp"

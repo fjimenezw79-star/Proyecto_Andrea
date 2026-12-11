@@ -11,6 +11,7 @@ import { LineChart } from "../ui/charts/LineChart";
 import { Sparkline } from "../ui/charts/Sparkline";
 import { CountUp } from "../ui/CountUp";
 import { GoalRings } from "../ui/GoalRings";
+import { SeasonDecor } from "../ui/SeasonDecor";
 import { AlertsPanel } from "./AlertsPanel";
 import { BirthdaysCard } from "./BirthdaysCard";
 import { trend, type Trend } from "./trend";
@@ -76,7 +77,8 @@ export function DashboardPage() {
   let run = 0;
   const monthCumulative = monthDays.map((v) => (run += v));
   return (
-    <section className="px-4 pb-12 pt-6 md:px-8">
+    <section className="relative px-4 pb-12 pt-6 md:px-8">
+      <SeasonDecor />
       <p className="text-sm text-muted">{new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })}</p>
       <h1 className="font-serif text-5xl leading-none md:text-6xl">{hello}, {user?.full_name || user?.username}</h1>
       {d && (

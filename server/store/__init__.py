@@ -137,7 +137,9 @@ def render_page(root: str, api: str, origin: str, product: Product | None = None
         first = data["products"][0] if data["products"] else None
         image = f"{origin}{root}og/{first['id']}.jpg" if first else None
     data_json = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    return render_template("tienda.html", root=root, biz=biz, product=view, page_title=title, page_description=desc,
+    from datetime import date
+    from ..services.season import season_for
+    return render_template("tienda.html", root=root, biz=biz, season=season_for(date.today(), s), product=view, page_title=title, page_description=desc,
                            page_url=url, page_image=image, data_json=data_json, asset_version=asset_version())
 
 

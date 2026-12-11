@@ -36,6 +36,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
         app.register_blueprint(module.bp)
         app.register_blueprint(module.store_bp)
     app.register_blueprint(catalog.uploads)
+    app.register_blueprint(settings.public_bp)
 
     from . import store
     store.init_app(app)  # tienda pública en /tienda/

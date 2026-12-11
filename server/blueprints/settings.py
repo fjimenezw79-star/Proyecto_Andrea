@@ -8,6 +8,7 @@ from ..api_util import fail, ok
 from ..db import begin_write, session
 from ..models import Setting
 from ..security import admin_required
+from ..services.season import DEFAULT_SEASON_DATES, MODES, season_for, valid_dates
 
 bp = Blueprint("settings", __name__, url_prefix="/api/settings")
 
@@ -37,6 +38,10 @@ DEFAULT_SETTINGS = {
     "goal_sales_cents": 600000,
     "goal_pieces": 25,
     "goal_clients": 12,
+    # Temas de temporada: auto (por fecha) | off (siempre azul) | una temporada fija
+    "season_mode": "auto",
+    "season_decor": True,
+    "season_dates": DEFAULT_SEASON_DATES,
 }
 
 LOYALTY_SUGGESTED = {"points_per_pesos": 10, "point_value_cents": 10, "points_min_redeem": 100}
@@ -45,7 +50,7 @@ RANGES = {"ticket_width_mm": (40, 112), "low_stock_threshold": (0, 1000), "ai_mo
           "points_per_pesos": (1, 1000), "point_value_cents": (1, 10_000), "points_min_redeem": (0, 100_000),
           "level_silver_cents": (0, 10**10), "level_gold_cents": (0, 10**10),
           "goal_sales_cents": (0, 10**10), "goal_pieces": (0, 100_000), "goal_clients": (0, 100_000)}
-CHOICES = {"label_size": ("50x25", "carta-30", "carta-20", "carta-10")}
+CHOICES = {"label_size": ("50x25", "carta-30", "carta-20", "carta-10"), "season_mode": MODES}
 MAX_LEN = {"ticket_footer": 200, "business_name": 80, "business_subtitle": 80, "whatsapp": 20, "address": 200,
            "business_hours": 120, "store_tagline": 120, "store_intro": 300, "birthday_message": 500}
 
@@ -86,6 +91,8 @@ def update():
             return fail(f"El valor debe estar entre {RANGES[k][0]} y {RANGES[k][1]}.", 400, k)
         if k in CHOICES and v not in CHOICES[k]:
             return fail("Elige una de las opciones.", 400, k)
+        if k == "season_dates" and not valid_dates(v):
+            return fail("Fechas de temporada no válidas: usa MM-DD para inicio y fin.", 400, k)
         if k in MAX_LEN and len(v) > MAX_LEN[k]:
             return fail(f"Máximo {MAX_LEN[k]} caracteres.", 400, k)
         session.merge(Setting(key=k, value=v))
@@ -95,6 +102,18 @@ def update():
         return fail("El nivel Oro debe pedir más compras que el nivel Plata.", 400, "level_gold_cents")
     session.commit()
     return ok("Configuración guardada.", settings=get_settings())
+
+
+public_bp = Blueprint("season", __name__, url_prefix="/api")
+
+
+@public_bp.get("/season")
+def season():
+    """Público (también en la pantalla de entrada): la temporada de hoy y si van adornos."""
+    from datetime import date
+    s = get_settings()
+    return ok(season=season_for(date.today(), s), decor=bool(s["season_decor"]), mode=s["season_mode"],
+              dates=s["season_dates"])
 
 
 def loyalty_settings() -> dict:

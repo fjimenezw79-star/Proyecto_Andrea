@@ -22,6 +22,7 @@ import { LayawayDetail } from "./layaways/LayawayDetail";
 import { LayawaysPage } from "./layaways/LayawaysPage";
 import { CashPage } from "./cash/CashPage";
 import { DashboardPage } from "./admin/DashboardPage";
+import { SeasonSync } from "./lib/useSeason";
 import { ExpensesPage } from "./admin/ExpensesPage";
 import { PromotionsPage } from "./admin/PromotionsPage";
 import { ReportsPage } from "./admin/ReportsPage";
@@ -44,6 +45,7 @@ function Routed() {
   return (
     <QueryClientProvider client={qc}>
       <OfflineProvider>
+      <SeasonSync />
       <Routes>
         <Route path="/entrar" element={<LoginPage />} />
         <Route element={<RequireAuth><AppShell /></RequireAuth>}>
