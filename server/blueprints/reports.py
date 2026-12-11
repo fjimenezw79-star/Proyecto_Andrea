@@ -48,3 +48,9 @@ def sales_csv():
 @login_required
 def dashboard():
     return ok(**reports.dashboard(current_user.is_admin, int(get_settings()["low_stock_threshold"])))
+
+
+@bp.get("/dashboard/goal")
+@login_required
+def goal():
+    return ok(**reports.goal(current_user.id))

@@ -211,6 +211,7 @@ export function PosPage() {
     setMobileCart(false);
     dispatch({ type: "clear" });
     qc.invalidateQueries({ queryKey: ["products"] });
+    qc.invalidateQueries({ queryKey: ["goal"] });
   }
 
   const panel = <CartPanel key={cart.id} promos={promos} cart={cart} dispatch={dispatch} role={user!.role} onCharge={() => setPaying(true)} onPickClient={() => setPicking(true)} onLayaway={() => (cart.client ? setLaying(true) : (setPendingLayaway(true), setPicking(true)))} />;

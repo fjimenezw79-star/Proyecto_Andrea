@@ -184,3 +184,21 @@ def dashboard(is_admin: bool, low_stock_threshold: int) -> dict:
         out["month_profit_cents"] = m["gross_profit_cents"]
         out["month_net_profit_cents"] = m["net_profit_cents"]
     return out
+
+
+def goal(user_id: int) -> dict:
+    """Meta del día: ventas netas, piezas netas y tickets de toda la tienda (ventas, pedidos en línea y apartados
+    liquidados), más el aporte de quien consulta. Sin costos ni utilidades: la ve cualquier usuario."""
+    from ..blueprints.settings import get_settings
+
+    a, b = _range(date.today(), date.today())
+    sales = session.query(Sale).filter(Sale.status == "paid", Sale.created_at.between(a, b)).all()
+    returns = session.query(Return).filter(Return.created_at.between(a, b)).all()
+    mine = [s for s in sales if s.user_id == user_id]
+    back = {r.id: r.refund_cents for r in returns}
+    my_back = sum(r.refund_cents for r in returns if (s := session.get(Sale, r.sale_id)) and s.user_id == user_id)
+    pieces = sum(it.qty for s in sales for it in s.items) - sum(ri.qty for r in returns for ri in r.items)
+    cfg = get_settings()
+    return {"sales_cents": sum(s.total_cents for s in sales) - sum(back.values()), "pieces": pieces, "tickets": len(sales),
+            "goal_sales_cents": cfg["goal_sales_cents"], "goal_pieces": cfg["goal_pieces"], "goal_clients": cfg["goal_clients"],
+            "mine": {"sales_cents": sum(s.total_cents for s in mine) - my_back, "tickets": len(mine)}}

@@ -10,6 +10,7 @@ import { BarList } from "../ui/charts/BarList";
 import { LineChart } from "../ui/charts/LineChart";
 import { Sparkline } from "../ui/charts/Sparkline";
 import { CountUp } from "../ui/CountUp";
+import { GoalRings } from "../ui/GoalRings";
 import { AlertsPanel } from "./AlertsPanel";
 import { BirthdaysCard } from "./BirthdaysCard";
 import { trend, type Trend } from "./trend";
@@ -96,6 +97,7 @@ export function DashboardPage() {
             )}
             <Kpi i={3} label="Promedio por día (30 días)" cents={Math.round(days.reduce((s, x) => s + x.net_cents, 0) / Math.max(1, days.length))} spark={days.map((x) => x.net_cents)} />
           </div>
+          <GoalRings />
           <AlertsPanel />
           <BirthdaysCard className="mt-4" />
           <div className="mt-4 grid gap-4 lg:grid-cols-3">

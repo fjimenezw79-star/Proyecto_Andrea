@@ -6,6 +6,7 @@ import { lineHit, maxDiscountCents, totals } from "../lib/cart";
 import type { PromoRule } from "../lib/promos";
 import { formatMoney, parsePesos } from "../lib/money";
 import { Button } from "../ui/Button";
+import { GoalRings } from "../ui/GoalRings";
 import { variantLabel } from "./ProductGrid";
 
 export const DISCOUNT_DENIED = "Ese descuento necesita autorización del administrador.";
@@ -31,6 +32,7 @@ export function CartPanel({ cart, dispatch, role, onCharge, onPickClient, onLaya
     <section aria-label="Carrito" className="flex h-full flex-col">
       <div className="flex items-baseline justify-between px-5 pb-3 pt-5">
         <h2 className="font-serif text-4xl">Carrito</h2>
+        <span className="ml-auto mr-3 self-center"><GoalRings size="mini" /></span>
         {cart.lines.length > 0 && (
           <button className="text-sm text-muted underline" onClick={() => { dispatch({ type: "clear" }); setDiscountText(""); setShowDiscount(false); }}>
             Vaciar

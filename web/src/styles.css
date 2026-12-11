@@ -144,3 +144,7 @@ h1, h2, h3 { text-wrap: balance; }
 .loyalty-card { color: var(--ink); background: linear-gradient(135deg, color-mix(in oklab, var(--paper) 70%, #c08a5b), var(--paper)); border: 1px solid var(--line); }
 .loyalty-plata { background: linear-gradient(135deg, color-mix(in oklab, var(--paper) 60%, #9aa7b8), var(--paper)); }
 .loyalty-oro { background: linear-gradient(135deg, color-mix(in oklab, var(--paper) 55%, #d9a92b), var(--paper)); }
+
+/* Confeti de la meta del día (≤1.8 s; no se monta con movimiento reducido) */
+.ma-confetti { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; animation: ma-confetti 1.6s cubic-bezier(.25,.6,.4,1) forwards; }
+@keyframes ma-confetti { to { transform: translateY(105vh) rotate(540deg); opacity: .2; } }

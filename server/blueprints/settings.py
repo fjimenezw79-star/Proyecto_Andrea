@@ -33,13 +33,18 @@ DEFAULT_SETTINGS = {
     "level_gold_cents": 800000,
     "birthday_message": "¡Feliz cumpleaños, {nombre}! 🎂 En {negocio} te esperamos con un detalle. "
                         "Tienes {puntos} puntos para usar en tu próxima compra.",
+    # Meta del día (una sola para toda la tienda)
+    "goal_sales_cents": 600000,
+    "goal_pieces": 25,
+    "goal_clients": 12,
 }
 
 LOYALTY_SUGGESTED = {"points_per_pesos": 10, "point_value_cents": 10, "points_min_redeem": 100}
 
 RANGES = {"ticket_width_mm": (40, 112), "low_stock_threshold": (0, 1000), "ai_monthly_limit": (0, 10_000),
           "points_per_pesos": (1, 1000), "point_value_cents": (1, 10_000), "points_min_redeem": (0, 100_000),
-          "level_silver_cents": (0, 10**10), "level_gold_cents": (0, 10**10)}
+          "level_silver_cents": (0, 10**10), "level_gold_cents": (0, 10**10),
+          "goal_sales_cents": (0, 10**10), "goal_pieces": (0, 100_000), "goal_clients": (0, 100_000)}
 CHOICES = {"label_size": ("50x25", "carta-30", "carta-20", "carta-10")}
 MAX_LEN = {"ticket_footer": 200, "business_name": 80, "business_subtitle": 80, "whatsapp": 20, "address": 200,
            "business_hours": 120, "store_tagline": 120, "store_intro": 300, "birthday_message": 500}
