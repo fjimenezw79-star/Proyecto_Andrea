@@ -32,8 +32,10 @@ def snapshot():
     items = (session.query(Product).options(selectinload(Product.variants), selectinload(Product.photos),
                                             selectinload(Product.category))
              .filter(Product.active.is_(True)).order_by(Product.name, Product.id).limit(5000).all())
+    from ..services import promos
     return ok(version=version, categories=catalog.category_tree(),
-              products=[catalog.product_dict(p, False) for p in items])
+              products=[catalog.product_dict(p, False) for p in items],
+              promotions=[promos.promo_dict(p) for p in promos.current()])
 
 
 @bp.post("/categories")

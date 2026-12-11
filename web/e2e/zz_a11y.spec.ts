@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { login } from "./helpers";
 
-const PAGES = ["/vender", "/apartados", "/caja", "/clientes", "/inventario", "/ventas", "/panel", "/reportes", "/gastos", "/productos/nuevo", "/categorias", "/configuracion", "/bitacora", "/conectar"];
+const PAGES = ["/vender", "/apartados", "/caja", "/clientes", "/inventario", "/ventas", "/panel", "/reportes", "/promociones", "/gastos", "/productos/nuevo", "/categorias", "/configuracion", "/bitacora", "/conectar"];
 
 for (const [w, h, scheme] of [[390, 844, "light"], [1280, 800, "light"], [1280, 800, "dark"]] as const) {
   test(`sin fallas graves de accesibilidad a ${w}px (${scheme})`, async ({ browser }) => {

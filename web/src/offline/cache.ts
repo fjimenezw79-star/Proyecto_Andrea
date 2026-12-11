@@ -1,4 +1,5 @@
 /** Copia local (IndexedDB) del catálogo, categorías, clientes recientes y usuario, para trabajar sin señal. */
+import type { ApiPromo } from "../lib/promos";
 import type { User } from "../auth/AuthProvider";
 import type { Category, Product } from "../lib/types";
 
@@ -49,7 +50,7 @@ async function set(key: string, value: unknown): Promise<void> {
   }
 }
 
-export type Catalog = { products: Product[]; categories: Category[]; version: number; saved_at: string };
+export type Catalog = { products: Product[]; categories: Category[]; version: number; saved_at: string; promotions?: ApiPromo[] };
 export type CachedClient = { id: string; name: string; phone: string; points: number; credit_cents: number };
 
 export const saveCatalog = (c: Omit<Catalog, "saved_at">) => set("catalog", { ...c, saved_at: new Date().toISOString() });

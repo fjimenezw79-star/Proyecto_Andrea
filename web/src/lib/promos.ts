@@ -49,3 +49,29 @@ export function localDay(d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
+
+/** Promoción tal como la manda el servidor (snake_case). */
+export type ApiPromo = {
+  id: number; name: string; kind: "percent" | "two_for_one"; percent: number | null; scope: "all" | "category" | "product";
+  category_id: number | null; product_id: number | null; starts_on: string; ends_on: string; weekdays: number; active: boolean; no_returns: boolean;
+};
+
+export function fromApi(p: ApiPromo): PromoRule {
+  return { id: p.id, name: p.name, kind: p.kind, percent: p.percent, scope: p.scope, categoryId: p.category_id, productId: p.product_id,
+    startsOn: p.starts_on, endsOn: p.ends_on, weekdays: p.weekdays, active: p.active, noReturns: p.no_returns };
+}
+
+export type PromoState = "Activa hoy" | "Programada" | "Terminó" | "Pausada" | "Hoy no aplica";
+
+export function promoState(p: PromoRule, day: string): PromoState {
+  if (!p.active) return "Pausada";
+  if (day < p.startsOn) return "Programada";
+  if (day > p.endsOn) return "Terminó";
+  return activeOn(p, day) ? "Activa hoy" : "Hoy no aplica";
+}
+
+export const WEEKDAYS = [
+  { bit: 1, short: "L", name: "lunes" }, { bit: 2, short: "M", name: "martes" }, { bit: 4, short: "M", name: "miércoles" },
+  { bit: 8, short: "J", name: "jueves" }, { bit: 16, short: "V", name: "viernes" }, { bit: 32, short: "S", name: "sábado" },
+  { bit: 64, short: "D", name: "domingo" },
+] as const;

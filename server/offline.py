@@ -48,6 +48,8 @@ AUDITED = {
     "layaways.cancel": "Canceló apartado",
     "clients.create": "Registró cliente",
     "clients.update": "Editó cliente",
+    "promotions.create": "Creó promoción",
+    "promotions.update": "Editó promoción",
     "expenses.create": "Registró gasto",
     "expenses.update": "Editó gasto",
     "expenses.delete": "Eliminó gasto",

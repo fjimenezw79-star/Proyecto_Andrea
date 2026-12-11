@@ -23,6 +23,7 @@ import { LayawaysPage } from "./layaways/LayawaysPage";
 import { CashPage } from "./cash/CashPage";
 import { DashboardPage } from "./admin/DashboardPage";
 import { ExpensesPage } from "./admin/ExpensesPage";
+import { PromotionsPage } from "./admin/PromotionsPage";
 import { ReportsPage } from "./admin/ReportsPage";
 import { ConnectPage } from "./admin/ConnectPage";
 import { AuditPage } from "./admin/AuditPage";
@@ -61,6 +62,7 @@ function Routed() {
           <Route path="panel" element={<RequireAuth admin><DashboardPage /></RequireAuth>} />
           <Route path="reportes" element={<RequireAuth admin><ReportsPage /></RequireAuth>} />
           <Route path="gastos" element={<RequireAuth admin><ExpensesPage /></RequireAuth>} />
+          <Route path="promociones" element={<RequireAuth admin><PromotionsPage /></RequireAuth>} />
           <Route path="productos/nuevo" element={<RequireAuth admin><NewProductWizard /></RequireAuth>} />
           <Route path="categorias" element={<RequireAuth admin><CategoriesPage /></RequireAuth>} />
           <Route path="bitacora" element={<RequireAuth admin><AuditPage /></RequireAuth>} />
